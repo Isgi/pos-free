@@ -10,6 +10,14 @@ There are three roles:
 
 Nobody needs a password: Telegram already knows who each person is.
 
+## Stock
+
+- **Starting stock:** when adding a product, fill in *Starting stock*.
+- **Goods in / goods out / stock count:** menu (☰) → **Manage Store** → **Product list** → tap a
+  product → *Stock* box at the top.
+- **Don't count stock** (e.g. made-to-order food, services): turn off *Track stock* on that
+  product. It can then always be sold and never shows "Sold out".
+
 ## Invite a staff member
 
 1. In the app, open the menu (☰) → **Staff**.

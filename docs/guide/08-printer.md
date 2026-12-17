@@ -11,6 +11,9 @@ The app prints to **Bluetooth Low Energy (BLE)** thermal printers that understan
 
 You can always tap **Send receipt to chat** and forward it to the customer.
 
+**No printer on Android?** Menu (☰) → **Printer** → *Send receipts by* → **Telegram chat**.
+The *Print receipt* button is then hidden and receipts go to your chat.
+
 ## First time on Android
 
 1. Turn on the printer and the phone's Bluetooth (and Location, if Android asks).

@@ -52,6 +52,7 @@ export const api = {
   listMembers: () => call<T.StaffMember[]>('listMembers'),
   updateMember: (input: { userId: number; role?: T.Role; status?: 'active' | 'inactive' }) => call<T.Member>('updateMember', input),
   listCatalog: () => call<T.Catalog>('listCatalog'),
+  getProductImages: (ids: number[]) => call<{ id: number; imageVersion: number; image: string }[]>('getProductImages', { ids }),
   saveCategory: (input: { id?: number; name: string }) => call<T.Category>('saveCategory', input),
   deleteCategory: (id: number) => call('deleteCategory', { id }),
   saveProduct: (input: T.ProductInput) => call<T.Product>('saveProduct', input),

@@ -5,7 +5,7 @@ import { Card, Header, Page, SectionTitle } from '@/components/Layout'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
-import { choosePrintPath, connectPrinter, connectedPrinterName, loadPrinterSettings, printLines, printPageUrl, savePrinterSettings, type PrinterSettings as Settings } from '@/lib/printer'
+import { choosePrintPath, devicePrintPath, connectPrinter, connectedPrinterName, loadPrinterSettings, printLines, printPageUrl, savePrinterSettings, type PrinterSettings as Settings } from '@/lib/printer'
 import { openLink } from '@/lib/telegram'
 import { PAPER_COLUMNS } from '../../tgcloud/lib/receipt.js'
 import type { ReceiptLine } from '@/lib/escpos'
@@ -24,7 +24,8 @@ export default function PrinterSettings() {
   const { me, toast, showError } = useApp()
   const [s, setS] = useState<Settings>(loadPrinterSettings)
   const [name, setName] = useState(connectedPrinterName())
-  const path = choosePrintPath()
+  const device = devicePrintPath()
+  const path = choosePrintPath(s, device)
   const update = (patch: Partial<Settings>) => { const next = { ...s, ...patch }; setS(next); savePrinterSettings(next) }
 
   async function handle(action: () => Promise<void>) {
@@ -40,13 +41,25 @@ export default function PrinterSettings() {
     <>
       <Header title={t('nav.printer')} />
       <Page>
+        {device !== 'chat' && (
+          <>
+            <SectionTitle>{t('printer.method')}</SectionTitle>
+            <Choice<'printer' | 'chat'> value={s.method} onChange={(method) => update({ method })} options={[
+              { value: 'printer', label: t('printer.methodPrinter') }, { value: 'chat', label: t('printer.methodChat') },
+            ]} />
+          </>
+        )}
         <Card className="mb-5 p-4 text-sm">
           {path === 'ble' && t('printer.pathBle')}
           {path === 'chrome' && t('printer.pathChrome')}
-          {path === 'chat' && t('printer.pathChat')}
+          {path === 'chat' && (device === 'chat' ? t('printer.pathChat') : t('printer.pathChatChosen'))}
         </Card>
-        <SectionTitle>{t('printer.paper')}</SectionTitle>
-        <Choice value={String(s.paper) as '58' | '80'} onChange={(v) => update({ paper: Number(v) as 58 | 80 })} options={[{ value: '58', label: '58 mm' }, { value: '80', label: '80 mm' }]} />
+        {path !== 'chat' && (
+          <>
+            <SectionTitle>{t('printer.paper')}</SectionTitle>
+            <Choice value={String(s.paper) as '58' | '80'} onChange={(v) => update({ paper: Number(v) as 58 | 80 })} options={[{ value: '58', label: '58 mm' }, { value: '80', label: '80 mm' }]} />
+          </>
+        )}
         {path === 'ble' && (
           <>
             <SectionTitle>{t('printer.device')}</SectionTitle>

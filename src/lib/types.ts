@@ -18,7 +18,7 @@ export interface StaffMember extends Member { name: string | null; username: str
 export interface Category { id: number; name: string; sort: number }
 export interface Product {
   id: number; categoryId: number | null; name: string; sku: string | null; barcode: string | null
-  price: number; costPrice: number; unit: string; image: string | null; trackStock: number; stock: number; updatedAt: number
+  price: number; costPrice: number; unit: string; hasImage: number; imageVersion: number; trackStock: number; stock: number; updatedAt: number
 }
 export interface Catalog { categories: Category[]; products: Product[] }
 export interface ProductInput {

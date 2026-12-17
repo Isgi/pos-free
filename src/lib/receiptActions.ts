@@ -26,7 +26,7 @@ export async function sendToChat(saleId: number) {
 // Returns what happened so the screen can show the right message.
 export async function printReceipt(sale: SaleDetail, store: Store | null): Promise<'printed' | 'opened' | 'sent'> {
   const settings = loadPrinterSettings()
-  const path = choosePrintPath()
+  const path = choosePrintPath(settings)
   if (path === 'ble') {
     await printLines(linesFor(sale, store, settings.paper), settings)
     return 'printed'

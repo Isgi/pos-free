@@ -1,11 +1,13 @@
 import { ImageIcon, Plus } from 'lucide-react'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
+import { useProductImage } from '@/lib/productImages'
 import type { Product } from '@/lib/types'
 
 function Thumb({ p, className }: { p: Product; className: string }) {
-  return p.image
-    ? <img src={p.image} alt="" className={`object-cover shadow-image ${className}`} />
+  const image = useProductImage(p)
+  return image
+    ? <img src={image} alt="" className={`object-cover shadow-image ${className}`} />
     : <div className={`flex items-center justify-center bg-field text-ink/30 ${className}`}><ImageIcon className="size-8" /></div>
 }
 

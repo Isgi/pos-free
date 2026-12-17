@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
+import { refreshCatalog } from '@/lib/catalog'
 import { cartStore, cartTotals, emptyCart, useCart } from '@/lib/cart'
 import { t } from '@/lib/i18n'
 import { haptic } from '@/lib/telegram'
@@ -37,6 +38,7 @@ export default function Payment() {
       })
       haptic('success')
       cartStore.set(emptyCart)
+      void refreshCatalog(true) // stock changed
       replace({ name: 'success', saleId: sale.id })
     } catch (e) {
       haptic('error')

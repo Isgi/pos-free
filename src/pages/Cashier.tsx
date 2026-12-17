@@ -4,18 +4,18 @@ import { BottomNav, Drawer } from '@/components/Nav'
 import { Empty, ErrorBox, Header, Loading, Page } from '@/components/Layout'
 import { ProductCard } from '@/components/ProductCard'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useApp } from '@/lib/app'
 import { addProduct, cartStore, cartTotals, itemCount, useCart } from '@/lib/cart'
 import { t } from '@/lib/i18n'
 import { haptic } from '@/lib/telegram'
-import { useLoad } from '@/lib/useLoad'
+import { useCatalog } from '@/lib/catalog'
 
 // Design: 06-home-cashier-grid.png / 07-home-cashier-list.png
 export default function Cashier() {
   const { go, money, can } = useApp()
   const cart = useCart()
-  const { data, error, loading, reload } = useLoad(api.listCatalog)
+  const { data, error, loading, reload } = useCatalog()
   const [menuOpen, setMenuOpen] = useState(false)
   const [category, setCategory] = useState<number | 'all'>('all')
   const [query, setQuery] = useState('')
@@ -50,15 +50,15 @@ export default function Cashier() {
             className="flex-1 bg-transparent px-6 text-base outline-none"
           />
         ) : (
-          <select
-            aria-label={t('cashier.category')}
-            value={category}
-            onChange={(e) => setCategory(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-            className="flex-1 bg-transparent px-6 text-base outline-none"
-          >
-            <option value="all">{t('cashier.allProducts')}</option>
-            {data?.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <Select value={String(category)} onValueChange={(v) => setCategory(v === 'all' ? 'all' : Number(v))}>
+            <SelectTrigger aria-label={t('cashier.category')} className="h-full! flex-1 rounded-none border-0 px-6 text-base shadow-none focus-visible:ring-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectItem value="all">{t('cashier.allProducts')}</SelectItem>
+              {data?.categories.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
         )}
         <button aria-label={t('cashier.search')} className="border-l border-line px-4" onClick={() => { setSearching(!searching); setQuery('') }}>
           {searching ? <X className="size-6" /> : <Search className="size-6" />}

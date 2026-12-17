@@ -20,8 +20,9 @@ const products: T.Product[] = [
   ['Es Teh', 2, 5000, 50], ['Kopi Susu', 2, 18000, 0], ['Jus Jeruk', 2, 15000, 12],
 ].map(([name, categoryId, price, stock], i) => ({
   id: i + 1, categoryId: categoryId as number, name: name as string, sku: null, barcode: null, price: price as number,
-  costPrice: 0, unit: 'pcs', image: null, trackStock: 1, stock: stock as number, updatedAt: now(),
+  costPrice: 0, unit: 'pcs', hasImage: 0, imageVersion: 0, trackStock: 1, stock: stock as number, updatedAt: now(),
 }))
+const images = new Map<number, string>()
 const sales: T.SaleDetail[] = []
 const movements: (T.StockMovement & { productId: number })[] = []
 const staff: T.StaffMember[] = [
@@ -47,6 +48,7 @@ const handlers: Record<string, (input: any) => unknown> = {
   listMembers: () => staff,
   updateMember: ({ userId, role, status }) => Object.assign(staff.find((s) => s.userId === userId)!, role ? { role } : {}, status ? { status } : {}),
   listCatalog: () => ({ categories, products }),
+  getProductImages: ({ ids }) => ids.filter((id: number) => images.has(id)).map((id: number) => ({ id, imageVersion: products.find((p) => p.id === id)!.imageVersion, image: images.get(id) })),
   saveCategory: (input) => {
     const c = categories.find((x) => x.id === input.id)
     if (c) return Object.assign(c, input)
@@ -59,8 +61,13 @@ const handlers: Record<string, (input: any) => unknown> = {
     const p = products.find((x) => x.id === input.id)
     const fields = { ...input, trackStock: input.trackStock === false ? 0 : 1, updatedAt: now() }
     delete fields.initialStock
+    delete fields.image
+    if (input.image !== undefined) Object.assign(fields, { hasImage: input.image ? 1 : 0, imageVersion: now() })
+    const id = p?.id ?? nextId++
+    if (input.image) images.set(id, input.image)
+    if (input.image === null) images.delete(id)
     if (p) return Object.assign(p, fields)
-    const created: T.Product = { id: nextId++, categoryId: null, sku: null, barcode: null, costPrice: 0, unit: 'pcs', image: null, stock: 0, ...fields }
+    const created: T.Product = { id, categoryId: null, sku: null, barcode: null, costPrice: 0, unit: 'pcs', hasImage: 0, imageVersion: 0, stock: 0, ...fields }
     products.push(created)
     if (input.initialStock > 0) move(created.id, input.initialStock, 'purchase', 'Initial stock')
     return created

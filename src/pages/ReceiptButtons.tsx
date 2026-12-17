@@ -10,7 +10,7 @@ import type { SaleDetail } from '@/lib/types'
 export function ReceiptButtons({ sale, onDark }: { sale: SaleDetail; onDark?: boolean }) {
   const { me, toast, showError } = useApp()
   const [busy, setBusy] = useState(false)
-  const path = choosePrintPath()
+  const path = choosePrintPath() // follows the method chosen in Printer settings
 
   async function run(action: () => Promise<string>) {
     setBusy(true)

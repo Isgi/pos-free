@@ -92,6 +92,12 @@ invite staff, how to print, and that they can come back to you for changes.
 - Then `npm test && npm run deploy`. Tell the user to close and reopen the Mini App.
 - Guide: `docs/guide/07-change-theme.md`.
 
+## Stock
+
+Starting stock is set when adding a product. Later: ☰ → Manage Store → Product list → product →
+*Stock* box (goods in, goods out, stock count; every change is logged). Products that aren't
+counted (made-to-order, services): turn off *Track stock* on the product.
+
 ## Staff
 
 In the app: ☰ → Staff → invite **Cashier** or **Admin** → Send. Links are single-use, 24 h.
@@ -106,7 +112,8 @@ the **Telegram ID** on the "No access yet" screen. After the user confirms, run
 
 BLE + ESC/POS thermal printers, 58/80 mm. Android: direct if Telegram's WebView has
 Web Bluetooth, otherwise the app opens a `/print` page in Chrome. iPhone: the bot sends the
-receipt to the chat. Walk the user through ☰ → Printer → paper size → Connect → Test.
+receipt to the chat. On Android the user can also choose ☰ → Printer → *Send receipts by* →
+**Telegram chat** (no printer). Walk the user through ☰ → Printer → paper size → Connect → Test.
 If not found: custom service UUID under Advanced. Guide: `docs/guide/08-printer.md`.
 
 ## Update the template

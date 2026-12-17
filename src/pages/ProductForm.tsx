@@ -4,6 +4,7 @@ import { Field, MoneyField, Choice } from '@/components/Field'
 import { Card, ErrorBox, Header, Loading, Page, SectionTitle } from '@/components/Layout'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
@@ -11,11 +12,13 @@ import { t, type MessageKey } from '@/lib/i18n'
 import { resizeImage } from '@/lib/image'
 import { confirmDialog } from '@/lib/telegram'
 import { useLoad } from '@/lib/useLoad'
+import { refreshCatalog, useCatalog } from '@/lib/catalog'
+import { primeImage, useProductImage } from '@/lib/productImages'
 import type { Category, Product, ProductInput } from '@/lib/types'
 
 // Design: 24-product-add.png
 export default function ProductForm({ productId }: { productId?: number }) {
-  const { data, error, reload } = useLoad(api.listCatalog)
+  const { data, error, reload } = useCatalog()
   const existing = data?.products.find((p) => p.id === productId)
   if (!data) return <><Header title={t('products.add')} /><Page>{error ? <ErrorBox error={error} onRetry={reload} /> : <Loading />}</Page></>
   if (productId && !existing) return <><Header title={t('products.edit')} /><Page><ErrorBox error={null} /></Page></>
@@ -30,12 +33,15 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
   const [busy, setBusy] = useState(false)
 
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
-  const preview = form.image === undefined ? existing?.image : form.image
+  const cachedImage = useProductImage(existing)
+  const preview = form.image === undefined ? cachedImage : form.image
 
   async function save() {
     setBusy(true)
     try {
-      await api.saveProduct({ ...form, id: productId, price: form.price ?? 0 })
+      const saved = await api.saveProduct({ ...form, id: productId, price: form.price ?? 0 })
+      if (form.image !== undefined) primeImage(saved.id, saved.imageVersion, form.image)
+      void refreshCatalog(true)
       toast(t('common.saved'))
       back()
     } catch (e) { showError(e) } finally { setBusy(false) }
@@ -48,6 +54,7 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
         <h2 className="mb-3 text-[22px] font-medium">{t('product.details')}</h2>
         <Field label={t('product.name')} value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder={t('product.namePlaceholder')} />
         <MoneyField label={t('product.price')} value={form.price || null} onChange={(v) => set({ price: v ?? 0 })} placeholder="15.000" />
+        {existing && !!existing.trackStock && <StockSection product={existing} onChanged={reload} />}
         <h2 className="mt-6 mb-3 text-[22px] font-medium">{t('product.optional')}</h2>
         <div className="mb-4 flex h-[71px] items-center gap-3 rounded-sm border border-ink p-1">
           {preview ? <img src={preview} alt="" className="size-16 rounded-sm object-cover" /> : <div className="flex size-16 items-center justify-center rounded-sm bg-field"><ImageIcon /></div>}
@@ -63,10 +70,15 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
         </div>
         <div className="mb-4">
           <Label className="mb-2 block text-base font-normal" htmlFor="category">{t('product.category')}</Label>
-          <select id="category" value={form.categoryId ?? ''} onChange={(e) => set({ categoryId: e.target.value ? Number(e.target.value) : null })} className="h-14 w-full rounded-lg bg-field px-6 text-sm">
-            <option value="">{t('products.noCategory')}</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          <Select value={form.categoryId ? String(form.categoryId) : 'none'} onValueChange={(v) => set({ categoryId: v === 'none' ? null : Number(v) })}>
+            <SelectTrigger id="category" className="h-14! w-full rounded-lg border-0 bg-field px-6 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectItem value="none">{t('products.noCategory')}</SelectItem>
+              {categories.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
         <MoneyField label={t('product.costPrice')} value={form.costPrice || null} onChange={(v) => set({ costPrice: v ?? 0 })} placeholder="0" />
         <Field label={t('product.sku')} value={form.sku ?? ''} maxLength={40} onChange={(e) => set({ sku: e.target.value })} />
@@ -83,12 +95,11 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
         {existing && (
           <button className="mx-auto mt-4 flex items-center gap-1.5 text-sm text-danger" onClick={async () => {
             if (!(await confirmDialog(t('product.deleteConfirm', { name: existing.name })))) return
-            try { await api.deleteProduct(existing.id); back() } catch (e) { showError(e) }
+            try { await api.deleteProduct(existing.id); void refreshCatalog(true); back() } catch (e) { showError(e) }
           }}>
             <Trash2 className="size-4" /> {t('product.delete')}
           </button>
         )}
-        {existing && !!existing.trackStock && <StockSection product={existing} onChanged={reload} />}
       </Page>
     </>
   )
@@ -111,7 +122,7 @@ function StockSection({ product, onChanged }: { product: Product; onChanged(): v
   }
 
   return (
-    <section className="mt-8">
+    <section className="mt-6 rounded-xl bg-surface p-4 shadow-card">
       <SectionTitle>{t('stock.title')}: {product.stock} {product.unit}</SectionTitle>
       <Choice<'add' | 'remove' | 'set'> value={mode} onChange={setMode} options={[
         { value: 'add', label: t('stock.add') }, { value: 'remove', label: t('stock.remove') }, { value: 'set', label: t('stock.set') },

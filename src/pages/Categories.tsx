@@ -7,11 +7,12 @@ import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
 import { confirmDialog } from '@/lib/telegram'
-import { useLoad } from '@/lib/useLoad'
+import { refreshCatalog, useCatalog } from '@/lib/catalog'
 
 export default function Categories() {
   const { showError } = useApp()
-  const { data, reload } = useLoad(api.listCatalog)
+  const { data } = useCatalog()
+  const reload = () => refreshCatalog(true)
   const [name, setName] = useState('')
   const [editing, setEditing] = useState<number | null>(null)
 

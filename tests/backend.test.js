@@ -11,6 +11,7 @@ import * as updateMember from '../tgcloud/endpoints/updateMember.js';
 import * as saveProduct from '../tgcloud/endpoints/saveProduct.js';
 import * as saveCategory from '../tgcloud/endpoints/saveCategory.js';
 import * as listCatalog from '../tgcloud/endpoints/listCatalog.js';
+import * as getProductImages from '../tgcloud/endpoints/getProductImages.js';
 import * as adjustStock from '../tgcloud/endpoints/adjustStock.js';
 import * as listStockMovements from '../tgcloud/endpoints/listStockMovements.js';
 import * as checkout from '../tgcloud/endpoints/checkout.js';
@@ -106,6 +107,22 @@ describe('catalog and stock', () => {
     expect((await call(saveProduct, { name: 'A', price: -1 }, OWNER)).code).toBe('INVALID_INPUT');
     expect((await call(saveProduct, { name: 'A', price: 10.5 }, OWNER)).code).toBe('INVALID_INPUT');
     expect((await call(saveProduct, { name: 'A', price: 1, categoryId: 99 }, OWNER)).code).toBe('INVALID_INPUT');
+  });
+
+  it('keeps photos out of the catalog and versions them separately from stock', async () => {
+    const img = 'data:image/jpeg;base64,AAAA';
+    const p = await product({ image: img, initialStock: 5 });
+    expect(p.hasImage).toBe(1);
+    expect(p.image).toBeUndefined();
+    const v1 = p.imageVersion;
+    expect(v1).toBeGreaterThan(0);
+    await call(adjustStock, { productId: p.id, mode: 'add', quantity: 1 }, OWNER);
+    const listed = (await call(listCatalog, {}, OWNER)).result.products[0];
+    expect(listed.imageVersion).toBe(v1); // stock change does not invalidate the photo
+    expect((await call(getProductImages, { ids: [p.id, 999] }, OWNER)).result).toEqual([{ id: p.id, imageVersion: v1, image: img }]);
+    expect((await call(getProductImages, { ids: ['x'] }, OWNER)).code).toBe('INVALID_INPUT');
+    const noPhoto = await call(saveProduct, { id: p.id, name: 'Kopi', price: 1, image: null }, OWNER);
+    expect(noPhoto.result.hasImage).toBe(0);
   });
 
   it('records a movement for every stock change', async () => {

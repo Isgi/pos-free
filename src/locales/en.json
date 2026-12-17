@@ -171,6 +171,10 @@
   "staff.disableConfirm": "Turn off access for {name}?",
   "staff.roleConfirm": "Change {name} to {role}?",
 
+  "printer.method": "Send receipts by",
+  "printer.methodPrinter": "Bluetooth printer",
+  "printer.methodChat": "Telegram chat",
+  "printer.pathChatChosen": "Receipts are sent to your Telegram chat, so you can forward them to the customer. Switch to Bluetooth printer above to print.",
   "printer.pathBle": "This phone can print directly to a Bluetooth (BLE) thermal printer.",
   "printer.pathChrome": "Telegram on this phone can't use Bluetooth. Printing opens a page in Chrome that prints to your Bluetooth printer.",
   "printer.pathChat": "This device can't print over Bluetooth (for example iPhone). Receipts are sent to your Telegram chat instead.",

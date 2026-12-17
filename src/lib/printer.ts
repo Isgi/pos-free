@@ -19,14 +19,16 @@ export const KNOWN_SERVICES = [
   '0000ffe0-0000-1000-8000-00805f9b34fb',
 ]
 
-export interface PrinterSettings { paper: 58 | 80; customService: string; lastDeviceName: string | null }
+// method: 'printer' = Bluetooth printer (Android), 'chat' = the bot sends the receipt to the Telegram chat.
+export interface PrinterSettings { method: 'printer' | 'chat'; paper: 58 | 80; customService: string; lastDeviceName: string | null }
+const DEFAULTS: PrinterSettings = { method: 'printer', paper: 58, customService: '', lastDeviceName: null }
 
 const KEY = 'printer'
 export function loadPrinterSettings(): PrinterSettings {
   try {
-    return { paper: 58, customService: '', lastDeviceName: null, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
   } catch {
-    return { paper: 58, customService: '', lastDeviceName: null }
+    return DEFAULTS
   }
 }
 export function savePrinterSettings(s: PrinterSettings) {
@@ -37,10 +39,14 @@ export const bleAvailable = () => typeof navigator !== 'undefined' && !!navigato
 
 export type PrintPath = 'ble' | 'chrome' | 'chat'
 // 'ble' = print right here; 'chrome' = open the print page in Chrome (Android); 'chat' = bot message.
-export function choosePrintPath(): PrintPath {
+export function devicePrintPath(): PrintPath {
   if (bleAvailable()) return 'ble'
   if (!isIOS && /Android/i.test(navigator.userAgent)) return 'chrome'
   return 'chat'
+}
+// The user's choice wins; a device that can't print always uses the chat.
+export function choosePrintPath(settings: Pick<PrinterSettings, 'method'> = loadPrinterSettings(), device = devicePrintPath()): PrintPath {
+  return settings.method === 'chat' ? 'chat' : device
 }
 
 let connected: { device: BluetoothDevice; characteristic: BluetoothRemoteGATTCharacteristic } | null = null

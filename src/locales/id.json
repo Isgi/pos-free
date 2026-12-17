@@ -171,6 +171,10 @@
   "staff.disableConfirm": "Matikan akses {name}?",
   "staff.roleConfirm": "Ubah {name} menjadi {role}?",
 
+  "printer.method": "Kirim struk lewat",
+  "printer.methodPrinter": "Printer Bluetooth",
+  "printer.methodChat": "Chat Telegram",
+  "printer.pathChatChosen": "Struk dikirim ke chat Telegram Anda, jadi bisa diteruskan ke pelanggan. Pilih Printer Bluetooth di atas untuk mencetak.",
   "printer.pathBle": "HP ini bisa langsung mencetak ke printer thermal Bluetooth (BLE).",
   "printer.pathChrome": "Telegram di HP ini tidak bisa memakai Bluetooth. Saat mencetak, akan terbuka halaman di Chrome yang mencetak ke printer Bluetooth Anda.",
   "printer.pathChat": "Perangkat ini tidak bisa mencetak lewat Bluetooth (misalnya iPhone). Struk akan dikirim ke chat Telegram Anda.",

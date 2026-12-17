@@ -44,7 +44,7 @@ describe('escpos', () => {
 
 describe('cart', () => {
   const p = (id: number, price: number, stock = 5): Product => ({
-    id, categoryId: null, name: `P${id}`, sku: null, barcode: null, price, costPrice: 0, unit: 'pcs', image: null, trackStock: 1, stock, updatedAt: 0,
+    id, categoryId: null, name: `P${id}`, sku: null, barcode: null, price, costPrice: 0, unit: 'pcs', hasImage: 0, imageVersion: 0, trackStock: 1, stock, updatedAt: 0,
   })
   it('adds, merges, changes and removes lines', () => {
     let c = addProduct(emptyCart, p(1, 1000))
@@ -65,5 +65,29 @@ describe('i18n', () => {
   it('fills variables and falls back to English', () => {
     expect(translate('id', 'cart.items', { n: 3 })).toContain('3')
     expect(translate('id', 'missing.key' as keyof typeof en)).toBe('missing.key')
+  })
+})
+
+describe('print path', () => {
+  it('uses the chat when chosen, or when the device cannot print', async () => {
+    const { choosePrintPath } = await import('./printer')
+    expect(choosePrintPath({ method: 'chat' }, 'ble')).toBe('chat')
+    expect(choosePrintPath({ method: 'printer' }, 'ble')).toBe('ble')
+    expect(choosePrintPath({ method: 'printer' }, 'chrome')).toBe('chrome')
+    expect(choosePrintPath({ method: 'printer' }, 'chat')).toBe('chat')
+  })
+})
+
+describe('photo cache', () => {
+  it('downloads only missing or changed photos', async () => {
+    const { staleIds } = await import('./productImages')
+    const cached = new Map([[1, { version: 5, image: 'a' }], [2, { version: 1, image: 'b' }]])
+    const products = [
+      { id: 1, hasImage: 1, imageVersion: 5 }, // cached, same version
+      { id: 2, hasImage: 1, imageVersion: 9 }, // changed
+      { id: 3, hasImage: 1, imageVersion: 1 }, // not cached
+      { id: 4, hasImage: 0, imageVersion: 0 }, // no photo
+    ]
+    expect(staleIds(products, cached)).toEqual([2, 3])
   })
 })

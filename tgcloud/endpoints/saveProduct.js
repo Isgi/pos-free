@@ -20,13 +20,14 @@ export default endpoint('catalog.write', async (input, { user }) => {
     const res = await db.run(sql`
       UPDATE products SET category_id = ${p.categoryId}, name = ${p.name}, sku = ${p.sku}, barcode = ${p.barcode},
         price = ${p.price}, cost_price = ${p.costPrice}, unit = ${p.unit}, track_stock = ${p.trackStock ? 1 : 0},
-        image = CASE WHEN ${p.keepImage ? 1 : 0} = 1 THEN image ELSE ${p.image} END, updated_at = ${t}
+        image = CASE WHEN ${p.keepImage ? 1 : 0} = 1 THEN image ELSE ${p.image} END,
+        image_version = CASE WHEN ${p.keepImage ? 1 : 0} = 1 THEN image_version ELSE ${t} END, updated_at = ${t}
       WHERE id = ${id} AND is_active = 1`);
     if (!res.rowsAffected) throw fail('NOT_FOUND', 'Product not found');
   } else {
     const res = await db.run(sql`
-      INSERT INTO products (category_id, name, sku, barcode, price, cost_price, unit, image, track_stock, stock, created_at, updated_at)
-      VALUES (${p.categoryId}, ${p.name}, ${p.sku}, ${p.barcode}, ${p.price}, ${p.costPrice}, ${p.unit}, ${p.image},
+      INSERT INTO products (category_id, name, sku, barcode, price, cost_price, unit, image, image_version, track_stock, stock, created_at, updated_at)
+      VALUES (${p.categoryId}, ${p.name}, ${p.sku}, ${p.barcode}, ${p.price}, ${p.costPrice}, ${p.unit}, ${p.image}, ${p.image ? t : 0},
               ${p.trackStock ? 1 : 0}, 0, ${t}, ${t})
       RETURNING id`);
     id = res.rows[0].id;

@@ -2,15 +2,14 @@ import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { BottomBar, Empty, ErrorBox, Header, Loading, Page } from '@/components/Layout'
 import { Button } from '@/components/ui/button'
-import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
-import { useLoad } from '@/lib/useLoad'
+import { useCatalog } from '@/lib/catalog'
 
 // Design: 22-product-list.png
 export default function Products() {
   const { go, money } = useApp()
-  const { data, error, loading, reload } = useLoad(api.listCatalog)
+  const { data, error, loading, reload } = useCatalog()
   const [q, setQ] = useState('')
   const list = (data?.products ?? []).filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()))
   const catName = (id: number | null) => data?.categories.find((c) => c.id === id)?.name ?? t('products.noCategory')

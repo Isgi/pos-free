@@ -1,13 +1,12 @@
 import { Header, ListRow, Page, SectionTitle } from '@/components/Layout'
-import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
-import { useLoad } from '@/lib/useLoad'
+import { useCatalog } from '@/lib/catalog'
 
 // Design: 19-product-tab.png ("Manage Store")
 export default function Manage() {
   const { go, can } = useApp()
-  const { data } = useLoad(api.listCatalog)
+  const { data } = useCatalog()
   return (
     <>
       <Header title={t('nav.manage')} />

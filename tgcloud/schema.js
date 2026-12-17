@@ -67,6 +67,8 @@ export const products = table('products', {
   costPrice: integer('cost_price').notNull().default(0),
   unit: text('unit').notNull().default('pcs'),
   image: text('image'), // small data URL, resized in the browser
+  // Bumped only when the photo changes, so the Mini App's image cache survives stock updates.
+  imageVersion: integer('image_version').notNull().default(0),
   trackStock: integer('track_stock').notNull().default(1),
   stock: real('stock').notNull().default(0),
   isActive: integer('is_active').notNull().default(1), // soft delete
