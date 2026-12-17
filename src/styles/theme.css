@@ -2,7 +2,7 @@
  * THEME — the only file you need to edit to restyle the app.
  *
  * Values come from the MokPOS design (design/tokens.json).
- * Change a color below, save, and redeploy (npm run deploy).
+ * Change a color below, save, and deploy again (npm run deploy:telegram or deploy:cloudflare).
  * Colors can be any CSS color: #1A72DD, rgb(26 114 221), etc.
  */
 :root {

@@ -1,4 +1,4 @@
-# 8. Receipt printer
+# 9. Receipt printer
 
 The app prints to **Bluetooth Low Energy (BLE)** thermal printers that understand **ESC/POS**
 (most cheap 58 mm and 80 mm receipt printers). Old "Bluetooth Classic" printers are not supported.

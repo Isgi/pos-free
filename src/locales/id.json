@@ -215,6 +215,8 @@
   "error.SALE_FAILED": "Penjualan ini dibatalkan. Silakan terima pembayaran lagi.",
   "error.PRODUCT_UNAVAILABLE": "Ada produk di keranjang yang sudah tidak dijual. Hapus lalu coba lagi.",
   "error.CHAT_NOT_ALLOWED": "Izinkan bot mengirim pesan (buka chat bot lalu tekan Start), lalu coba lagi.",
+  "error.TOO_MANY_LINES": "Satu penjualan maksimal {max} jenis produk. Pecah menjadi dua penjualan.",
+  "error.NETWORK": "Tidak ada koneksi internet. Periksa koneksi lalu coba lagi.",
   "error.UNSUPPORTED": "Perbarui aplikasi Telegram ke versi terbaru.",
   "error.UNAUTHORIZED": "Buka aplikasi ini dari Telegram."
 }

@@ -3,7 +3,7 @@ import { freshStore, tg, call } from './helpers.js';
 import * as me from '../tgcloud/endpoints/me.js';
 import setOwner from '../tgcloud/tasks/setOwner.js';
 
-beforeEach(freshStore);
+beforeEach(() => { freshStore(); });
 
 describe('setOwner task', () => {
   it('moves ownership and demotes the old owner', async () => {

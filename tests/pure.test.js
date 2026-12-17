@@ -72,6 +72,7 @@ describe('receipt', () => {
       expect(text).toContain('TOTAL');
       expect(text).toContain('Rp 40.000');
       expect(text).toContain('Change');
+      expect(text).toMatch(/Cash\s+Rp 50\.000/); // cash handed over, not the payment amount
     });
   }
 });

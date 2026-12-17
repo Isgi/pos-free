@@ -1,5 +1,5 @@
 {
-  "name": "pos-telegram",
+  "name": "pos-free",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -8,8 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "deploy": "npm run build && tgcloud push",
-    "test": "vitest run"
+    "test": "vitest run",
+    "cf:migration": "node --import ./scripts/sdk-alias.mjs scripts/cf-migration.mjs",
+    "deploy:telegram": "npm run build && tgcloud push",
+    "deploy:cloudflare": "npm run build && wrangler deploy",
+    "cf:db": "wrangler d1 migrations apply DB --remote",
+    "cf:telegram": "node scripts/cf-telegram-setup.mjs",
+    "cf:dev": "npm run build && wrangler dev"
   },
   "dependencies": {
     "@fontsource/rubik": "^5.3.1",
@@ -34,7 +39,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.175.0"
   },
   "license": "MIT",
   "description": "Point-of-sale (cashier) Telegram Mini App on Telegram Serverless"

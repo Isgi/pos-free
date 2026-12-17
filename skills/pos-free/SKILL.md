@@ -1,0 +1,206 @@
+---
+name: pos-free
+description: Guides a non-technical person to create, deploy and run their own free point-of-sale (cashier) app inside Telegram, using the Isgi/pos-free template, deployed to Telegram Serverless or Cloudflare (Workers + D1, optional R2). Use when the user wants a POS, cashier app, aplikasi kasir, toko/warung app, or Telegram Mini App shop, or asks to set up, deploy, move, change the colors/logo, add staff, manage stock, connect a receipt printer, update, or troubleshoot that app.
+---
+
+# POS Free — cashier app in Telegram
+
+You help a **non-technical** store owner get a working cashier app in Telegram, for free.
+The template repo `Isgi/pos-free` contains the Mini App front-end, one back-end that runs on
+**Telegram Serverless** or **Cloudflare**, the MokPOS design and user guides. You copy it, guide the
+user through Telegram (and Cloudflare), run the commands, and explain everything simply.
+
+## How to talk to the user (always)
+
+- **Reply in the user's language** (detect it from their messages; e.g. Indonesian → Indonesian).
+  Files, code and commits stay in English.
+- Plain words. If a technical word is unavoidable, explain it in one short sentence
+  (e.g. "a *terminal* is a window where you type commands").
+- **One step per message.** End with one clear action or question. Max 3 questions per turn.
+- When the user must tap something (Telegram, Cloudflare), give the exact button names, then ask
+  them to reply "done" or send a screenshot. Menus change: if unsure, ask for a screenshot.
+- **Never ask the user to paste a token, password or secret into the chat.** Secrets are typed by
+  the user into their own terminal: `npx tgcloud login` (Telegram) or
+  `npx wrangler secret put BOT_TOKEN` (Cloudflare). If they paste one anyway, tell them to revoke it
+  (BotFather → `/revoke` for the bot token) and not to reuse it.
+- **Ask before anything hard to undo**: deleting files or data, `npx tgcloud migrate` without
+  `--safe`, `push --force`, `setOwner`, overwriting a folder, enabling R2 (needs a payment method).
+- Celebrate progress briefly; don't lecture.
+
+## Before you start
+
+1. Check you can run shell commands. If you can't (plain chat app), tell the user this skill
+   needs a coding assistant that can run commands (Claude Code, Codex, Cursor, Kiro…) and stop.
+2. Find out what the user wants: **new setup**, **change look**, **staff**, **stock**,
+   **printer**, **update**, **problem**, **move to the other platform**, or **change a feature**.
+3. If a project folder already exists (has `AGENTS.md`, `wrangler.toml`, `tgcloud.jsonc`), work
+   there and **read its `AGENTS.md` first**. Find its platform: `.tgcloud/` exists → Telegram;
+   `wrangler.toml` has a `database_id` → Cloudflare.
+
+## New setup
+
+User-facing text for every step is in the template's `docs/guide/` — reuse it, translated.
+
+1. **Tools.** Run `node -v` and `git --version`. Need Node ≥ 18. If missing, guide the install
+   from https://nodejs.org (LTS) — `docs/guide/01-prerequisites.md`. Re-check after.
+2. **Copy the template.** Ask for a folder name (suggest `my-pos`; lowercase letters, digits, `-`)
+   and location (suggest home). Don't overwrite an existing folder. Then:
+   ```
+   npx degit Isgi/pos-free my-pos
+   cd my-pos && npm install && npm test
+   ```
+   If `degit` fails: `git clone https://github.com/Isgi/pos-free my-pos`, then (after asking)
+   delete its `.git` folder.
+3. **Create the bot** in @BotFather (`docs/guide/02-create-bot.md`). Ask for the bot's
+   **username only**.
+4. **Choose the platform** — ask once, explain with `docs/guide/03-choose-platform.md`:
+   - **Telegram Serverless**: only Telegram; Telegram must approve Serverless for the bot.
+   - **Cloudflare**: free account, available now; needs the bot token (typed by the user).
+   If the user doesn't know, check whether BotFather shows **Serverless** for their bot; if not,
+   recommend Cloudflare. Then follow **A** or **B**.
+
+### A. Telegram Serverless (`docs/guide/04-deploy-telegram.md`)
+
+A1. User turns on **Serverless** in @BotFather → bot → Serverless, and finds
+    **CLI Access → Access token** (does not send it).
+A2. **The user** runs in their own terminal (give exact lines for their OS):
+    ```
+    cd <full path to my-pos>
+    npx tgcloud login
+    ```
+    Wait for "done". Verify with `npx tgcloud fetch` (fails if not logged in).
+A3. You run:
+    ```
+    npm test
+    npm run deploy:telegram
+    npx tgcloud migrate --safe
+    npx tgcloud run endpoints/ping '{}'
+    ```
+    Capture the Mini App URL printed by `push` (`https://app<id>.tgcloud.ai/`). `ping` must
+    return `ok: true`.
+
+### B. Cloudflare (`docs/guide/05-deploy-cloudflare.md`)
+
+B1. User creates a free account at https://dash.cloudflare.com/sign-up (no card).
+B2. Set the Worker name to the folder name: in `wrangler.toml` change `name = "pos-free"` and
+    `database_name = "pos-free"` to e.g. `my-pos`.
+B3. Run `npx wrangler login` — a browser opens; the user taps **Allow**. Check with
+    `npx wrangler whoami`.
+B4. **Photos:** default is D1 (free, no card). Only if the user wants R2: confirm they have added
+    a payment method in Cloudflare, then uncomment the `[[r2_buckets]]` block in `wrangler.toml`.
+B5. You run:
+    ```
+    npm test
+    npm run deploy:cloudflare
+    npm run cf:db
+    ```
+    `deploy` creates the D1 database (and R2 bucket) automatically and writes the ids into
+    `wrangler.toml`. If it asks for a **workers.dev subdomain**, have the user pick one in the
+    dashboard (Workers & Pages) and re-run. Capture the URL `https://<name>.<subdomain>.workers.dev`.
+    `cf:db` must apply `0001_init.sql` (or say "No migrations to apply").
+B6. **The user** runs in their own terminal:
+    ```
+    cd <full path to my-pos>
+    npx wrangler secret put BOT_TOKEN
+    ```
+    and pastes the bot token from BotFather. Wait for "done".
+B7. You run `npm run cf:telegram -- https://<name>.<subdomain>.workers.dev`. It creates the webhook
+    secret, registers the bot webhook and the **Open** menu button, and prints the bot username.
+    If it fails with 500 `NOT_CONFIGURED`, B6 wasn't done.
+
+### Both platforms
+
+5. **Main Mini App** in @BotFather → `/mybots` → bot → **Bot Settings → Configure Mini App →
+   Enable Mini App** (or *Main Mini App*) → paste the URL (`docs/guide/06-open-app.md`).
+   Staff invite links (`t.me/<bot>?startapp=…`) need this.
+6. **Become owner.** ⚠️ The user must open the bot and tap **Open** *before* sharing the bot —
+   the first person to open it becomes owner. They fill in the store name → done.
+7. Optional: a **private** GitHub backup (`gh repo create --private`, only if `gh` is installed and
+   logged in). `.tgcloud/`, `.wrangler/` and `.dev.vars` are git-ignored.
+
+Finish with a short summary in the user's language: bot link `https://t.me/<bot>`, the platform,
+how to invite staff, add stock and print, and that they can come back to you for changes.
+
+## Deploying again (any change)
+
+`npm test`, then `npm run deploy:telegram` or `npm run deploy:cloudflare` (match the platform).
+After a schema change: `npx tgcloud migrate --safe` (Telegram) or a new file in
+`cloudflare/migrations/` + `npm run cf:db` (Cloudflare) — see `AGENTS.md`.
+Tell the user to close and reopen the Mini App.
+
+## Change look (colors, font, logo, name)
+
+- Store name, address, logo, receipt footer, time zone: in the app → ☰ → Manage Store → Store settings.
+- Colors/fonts/radius/shadows: edit **only** `src/styles/theme.css` (`--brand`, `--brand-dark`,
+  `--ink`, `--page`, …). Keep white text readable on `--brand`. Originals: `design/tokens.json`.
+- Preview: `npm run dev` and open the localhost URL (demo data, no Telegram needed). Then deploy.
+- Guide: `docs/guide/08-change-theme.md`.
+
+## Stock
+
+Starting stock is set when adding a product. Later: ☰ → Manage Store → Product list → product →
+*Stock* box (goods in, goods out, stock count; every change is logged). Products that aren't
+counted (made-to-order, services): turn off *Track stock* on the product.
+
+## Staff
+
+In the app: ☰ → Staff → invite **Cashier** or **Admin** → Send. Links are single-use, 24 h.
+Roles: owner (everything), admin (products, stock, reports, invite cashiers), cashier (sell,
+own history). Guide: `docs/guide/07-owner-and-staff.md`.
+
+Wrong owner (someone opened the app first): the right person opens the app and reads the
+**Telegram ID** on the "No access yet" screen. After the user confirms:
+- Telegram: `npx tgcloud run tasks/setOwner '{ userId: <id> }'`
+- Cloudflare: `npx wrangler d1 execute DB --remote --command "UPDATE members SET role='admin' WHERE role='owner'; INSERT INTO members (user_id, role, status, created_at) VALUES (<id>, 'owner', 'active', unixepoch()) ON CONFLICT (user_id) DO UPDATE SET role='owner', status='active'; INSERT INTO kv_store (key, value) VALUES ('store:owner', '<id>') ON CONFLICT (key) DO UPDATE SET value=excluded.value;"`
+
+## Printer
+
+BLE + ESC/POS thermal printers, 58/80 mm. Android: direct if Telegram's WebView has Web Bluetooth,
+otherwise the app opens a `/print` page in Chrome. iPhone: the bot sends the receipt to the chat.
+On Android the user can also choose ☰ → Printer → *Send receipts by* → **Telegram chat**.
+Walk the user through ☰ → Printer → paper size → Connect → Test. If not found: custom service UUID
+under Advanced. Guide: `docs/guide/09-printer.md`.
+
+## Move to the other platform
+
+Possible any time (e.g. Telegram approves Serverless later). Data does **not** move automatically:
+explain that products/staff must be re-entered, or offer a careful export/import of the tables after
+confirming. Do the new platform's steps (A or B), then update the Main Mini App URL in BotFather.
+Moving Cloudflare → Telegram: `npx tgcloud push` points the bot's webhook at Serverless again.
+
+## Update the template
+
+1. Make sure the user's folder is committed or backed up (ask; create a git commit if it's a repo).
+2. `npx degit Isgi/pos-free /tmp/pos-new` and compare with the user's folder.
+3. Bring over changes, **keeping** the user's `src/styles/theme.css`, `public/logo.svg`,
+   `wrangler.toml` (name and ids), `.tgcloud/`, and any feature changes. Explain conflicts plainly.
+4. `npm install && npm test`, deploy, then apply migrations (`npx tgcloud migrate --safe` or
+   `npm run cf:db`).
+
+## Problems
+
+Read `docs/guide/10-troubleshooting.md`. Checks:
+- Telegram: `npx tgcloud status`, `npx tgcloud webhook`, `npx tgcloud run endpoints/ping '{}'`.
+- Cloudflare: `npx wrangler whoami`, `npx wrangler deployments list`, `npx wrangler tail` (live logs
+  while the user taps), `npx wrangler d1 migrations list DB --remote`, `npx wrangler secret list`.
+If `migrate --safe` skips a *warning* change, explain what it would delete and only run
+`npx tgcloud migrate` interactively with the user's explicit OK.
+
+## Change a feature
+
+Read the project's `AGENTS.md` (rules) and `design/design-system.md` (look) first. Key rules:
+the back-end in `tgcloud/` must keep running on **both** platforms (only `sdk` features the
+Cloudflare adapter supports); every endpoint uses `endpoint('<action>', …)` +
+`tgcloud/lib/permissions.js` and is registered in `cloudflare/endpoints.js`; never trust prices or
+user ids from the client; stay within 50 database queries per request; schema changes need a
+Cloudflare migration; UI text in `src/locales/en.json` and `id.json`; theme tokens, not hex colors.
+Run `npm test && npm run build` before deploying. Describe the change in plain words and confirm
+before large edits.
+
+## Limits to mention when relevant
+
+- Data lives in the platform's database (Telegram Serverless or Cloudflare D1), not on the computer.
+- Payments (cash/transfer/QRIS) are **recorded**, not processed: the app doesn't move money.
+- One store per bot. For a second store, create a second bot and folder.
+- At most 25 different products per sale. No offline mode.
+- Cloudflare Free: 100,000 requests/day, 500 MB database, 5 cron jobs per account (app uses 1).

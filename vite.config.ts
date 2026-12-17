@@ -15,10 +15,10 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts', 'tests/**/*.test.js'],
-    // Backend tests run tgcloud/ modules against a local SQLite stand-in for the platform SDK.
+    // Backend tests run tgcloud/ modules through the Cloudflare adapter on a local SQLite D1.
     alias: [
-      { find: /^sdk\/db$/, replacement: here('tests/sdk/db.js') },
-      { find: /^sdk$/, replacement: here('tests/sdk/index.js') },
+      { find: /^sdk\/db$/, replacement: here('cloudflare/sdk/db.js') },
+      { find: /^sdk$/, replacement: here('cloudflare/sdk/index.js') },
     ],
   },
 })

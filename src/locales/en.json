@@ -215,6 +215,8 @@
   "error.SALE_FAILED": "This sale was cancelled. Please take the payment again.",
   "error.PRODUCT_UNAVAILABLE": "A product in the cart is no longer sold. Remove it and try again.",
   "error.CHAT_NOT_ALLOWED": "Allow the bot to send you messages (open the bot chat and press Start), then try again.",
+  "error.TOO_MANY_LINES": "A sale can have at most {max} different products. Split it into two sales.",
+  "error.NETWORK": "No internet connection. Check the connection and try again.",
   "error.UNSUPPORTED": "Please update Telegram to the latest version.",
   "error.UNAUTHORIZED": "Please open this app from Telegram."
 }

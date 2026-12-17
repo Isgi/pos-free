@@ -1,7 +1,8 @@
-# POS Telegram — a cashier app inside Telegram
+# POS Free — a free cashier app inside Telegram
 
 A ready-to-use **point-of-sale (cashier) app** that runs as a Telegram Mini App.
-No server to rent: the app and its database run on [Telegram Serverless](https://core.telegram.org/bots/serverless).
+No server to rent. Deploy it for free to **[Telegram Serverless](https://core.telegram.org/bots/serverless)**
+or **[Cloudflare](https://workers.cloudflare.com)** (Workers + D1, optional R2) — same app, same code.
 Built for small shops, warungs and cafés. UI in **English and Indonesian**.
 
 <p>
@@ -32,46 +33,64 @@ assistant that can run commands (Claude Code, Codex, Cursor, Kiro, …).
 **1. Install the skill** so your assistant knows how to guide you:
 
 ```bash
-npx skills add Isgi/pos-telegram@pos-telegram-mini-app
+npx skills add Isgi/pos-free@pos-free
 ```
 
-Or copy the folder `skills/pos-telegram-mini-app/` into your assistant's skills folder
+Or copy the folder `skills/pos-free/` into your assistant's skills folder
 (for Claude Code: `~/.claude/skills/`).
 
 **2. Ask your assistant**, in your own language, for example:
 
 > I want to make a cashier app for my shop in Telegram.
 
-It copies this template, walks you through @BotFather, puts the app online and makes you the owner.
-The only thing you type yourself is one login command, so your secret token never goes into a chat.
+It copies this template, walks you through @BotFather, asks where to deploy (Telegram Serverless or
+Cloudflare), puts the app online and makes you the owner. The only thing you type yourself is one
+secret in your own terminal, so it never goes into a chat.
 
 Prefer to read? Follow the [step-by-step guide](docs/guide/README.md).
 
 ## Quick start (for developers)
 
 ```bash
-npx degit Isgi/pos-telegram my-pos && cd my-pos
+npx degit Isgi/pos-free my-pos && cd my-pos
 npm install
 npm run dev                 # preview with demo data at http://localhost:5173
-npm test                    # unit + backend tests
+npm test                    # unit, back-end and Cloudflare Worker tests
+```
+
+**Telegram Serverless** (`tgcloud.jsonc`, the bot must have Serverless enabled):
+
+```bash
 npx tgcloud login           # paste the CLI access token from @BotFather → Serverless → CLI Access
-npm run deploy              # build + tgcloud push; prints the Mini App URL
+npm run deploy:telegram     # build + tgcloud push; prints https://app<id>.tgcloud.ai/
 npx tgcloud migrate --safe  # create the database tables
 ```
 
-Set the printed URL as the bot's Mini App in @BotFather, then open the bot: the first person to open
-it becomes the owner.
+**Cloudflare** (`wrangler.toml`; one Worker serves the Mini App and the API):
+
+```bash
+npx wrangler login
+npm run deploy:cloudflare   # build + wrangler deploy; creates the D1 database on first deploy
+npm run cf:db               # apply cloudflare/migrations to D1
+npx wrangler secret put BOT_TOKEN
+npm run cf:telegram -- https://<name>.<subdomain>.workers.dev   # webhook + menu button
+```
+
+Then set the URL as the bot's Main Mini App in @BotFather and open the bot: the first person to
+open it becomes the owner. Step-by-step: [docs/guide](docs/guide/README.md).
 
 ## How it is built
 
 | Part | Tech |
 |---|---|
 | Mini App (`src/`) | Vite, React, TypeScript, Tailwind CSS, shadcn/ui, Lucide, `telegram-web-app.js` |
-| Back-end (`tgcloud/`) | Telegram Serverless endpoints, SQLite database, scheduled task |
+| Back-end (`tgcloud/`) | Endpoints, SQLite schema, scheduled task — written for Telegram Serverless |
+| Cloudflare adapter (`cloudflare/`) | Worker router, `sdk` adapter on D1, init-data verification, R2 photos, D1 migrations |
 | Design (`design/`) | MokPOS tokens, component sheets and all screens, exported from Figma |
-| Tests (`tests/`, `src/**/*.test.ts`) | Vitest; back-end runs against a local SQLite stand-in for the platform SDK |
+| Tests (`tests/`, `src/**/*.test.ts`) | Vitest; the back-end runs through the Cloudflare adapter on a local SQLite D1 |
 
-Security: the platform verifies Telegram `initData` before any endpoint runs; every endpoint then
+Security: Telegram `initData` is verified before any endpoint runs (by Telegram Serverless, or by
+the Worker with the bot token on Cloudflare); every endpoint then
 checks the caller's role on the server (`tgcloud/lib/auth.js`, `tgcloud/lib/permissions.js`).
 Prices and totals are always recalculated on the server. Checkout is idempotent (a retried request
 never sells twice) and rolls stock back if it fails half-way.
@@ -81,7 +100,8 @@ Contributor and AI-agent rules: [AGENTS.md](AGENTS.md).
 ## Notes
 
 - Payments are **recorded**, not processed — the app does not move money.
-- One store per bot. Data lives in the bot's Serverless database.
+- One store per bot. Data lives in the platform's database; switching platforms doesn't move it.
+- At most 25 different products per sale (keeps Cloudflare Free's 50 queries per request).
 - Bluetooth printing needs Web Bluetooth (Chrome on Android). iOS does not support it.
 
 ## License

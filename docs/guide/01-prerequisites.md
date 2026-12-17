@@ -6,12 +6,13 @@
 | A computer (Windows or Mac) | To put the app online once | — |
 | **Node.js** version 18 or newer | The tool that uploads the app | Download the "LTS" version from [nodejs.org](https://nodejs.org) and install it like any program |
 | A coding AI assistant | It runs the steps for you | For example Claude Code, Codex, Cursor or Kiro |
+| *(Cloudflare only)* A Cloudflare account | Free hosting | [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) |
 
 **Check Node.js is installed:** open a terminal (Mac: app *Terminal*; Windows: app *PowerShell*),
 type `node -v` and press Enter. You should see something like `v22.11.0`.
 If you see "command not found", install Node.js and close/reopen the terminal.
 
-> A **terminal** is a window where you type commands instead of clicking. You only need it for
-> one step (step 4); your AI assistant handles the rest.
+> A **terminal** is a window where you type commands instead of clicking. You only need it to
+> type one secret yourself; your AI assistant handles the rest.
 
 Next: [Create your Telegram bot](02-create-bot.md)

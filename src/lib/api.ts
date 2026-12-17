@@ -29,7 +29,30 @@ export const serverlessCaller: Caller = (name, input) =>
     })
   })
 
-let caller: Caller | null = inTelegram ? serverlessCaller : null
+// Cloudflare (or any HTTP host): POST /api/<name> on the same origin, with the raw
+// init data for the Worker to verify (cloudflare/initData.js).
+export const httpCaller: Caller = async (name, input) => {
+  let res: Response
+  try {
+    res = await fetch(`/api/${name}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `tma ${webApp?.initData ?? ''}` },
+      body: JSON.stringify(input),
+    })
+  } catch {
+    throw new ApiError('No internet connection', 'NETWORK')
+  }
+  const body = await res.json().catch(() => null)
+  if (body?.ok) return body.result
+  const params = body?.parameters ?? {}
+  const code = body?.error_type === 'ENDPOINT_ERROR' ? String(params.code ?? 'ERROR') : body?.error_type ?? 'ERROR'
+  throw new ApiError(body?.description ?? 'Something went wrong', code, params)
+}
+
+// Telegram Serverless hosts the app on *.tgcloud.ai; anywhere else we use HTTP.
+// Outside Telegram (npm run dev) the in-memory demo backend is used.
+const onTgcloud = typeof location !== 'undefined' && location.hostname.endsWith('.tgcloud.ai')
+let caller: Caller | null = inTelegram ? (onTgcloud ? serverlessCaller : httpCaller) : null
 
 async function getCaller(): Promise<Caller> {
   if (!caller) caller = (await import('./mock')).mockCaller

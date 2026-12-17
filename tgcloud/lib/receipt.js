@@ -63,7 +63,8 @@ export function receiptLines({ store, sale, items, payments, cashierName }, widt
   add(pad('Subtotal', money(sale.subtotal), width));
   if (sale.discount) add(pad('Discount', `-${money(sale.discount)}`, width));
   add(pad('TOTAL', money(sale.total), width), { bold: true });
-  for (const p of payments) add(pad(METHOD_LABEL[p.method] || p.method, money(p.amount), width));
+  // Show the cash handed over (sales.paid) so the change adds up on paper.
+  for (const p of payments) add(pad(METHOD_LABEL[p.method] || p.method, money(p.method === 'cash' && sale.paid ? sale.paid : p.amount), width));
   if (sale.change) add(pad('Change', money(sale.change), width));
   divider();
   for (const t of wrap(store?.receiptFooter || 'Thank you!', width)) add(t, { align: 'center' });

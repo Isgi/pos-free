@@ -1,7 +1,7 @@
 import { db, kv } from 'sdk';
 import { sql } from 'sdk/db';
+import { joinSql } from './sqlUtil.js';
 import { fail } from './auth.js';
-import { changeStock } from './stock.js';
 import { computeTotals, changeDue, lineSubtotal } from './money.js';
 import { localDate } from './time.js';
 import { text, int, num, oneOf } from './validate.js';
@@ -9,6 +9,7 @@ import { getStore } from './store.js';
 import { now } from './util.js';
 
 export const PAYMENT_METHODS = ['cash', 'transfer', 'qris'];
+export const MAX_LINES = 25;
 const PENDING_TIMEOUT = 600; // seconds before reconcilePending rolls a sale back
 
 const SALE_COLUMNS = sql`
@@ -39,6 +40,8 @@ function parseCheckout(input) {
     const quantity = num(raw, 'quantity', { required: true, min: 0.001, max: 100000 });
     merged.set(productId, (merged.get(productId) ?? 0) + quantity);
   }
+  // Each tracked product costs one query; Cloudflare D1 Free allows 50 per request.
+  if (merged.size > MAX_LINES) throw fail('TOO_MANY_LINES', `At most ${MAX_LINES} different products per sale`, { max: MAX_LINES });
   const payment = input.payment ?? {};
   return {
     clientKey,
@@ -61,12 +64,14 @@ export async function checkout(input, userId) {
   const existing = await db.get(sql`SELECT id, status FROM sales WHERE client_key = ${order.clientKey}`);
   if (existing) return existingResult(existing);
 
-  // Prices always come from the database, never from the Mini App.
+  // Prices always come from the database, never from the Mini App (one query for all lines).
+  const rows = await db.all(sql`
+    SELECT id, name, price, track_stock AS trackStock, stock, is_active AS isActive
+    FROM products WHERE id IN (SELECT value FROM json_each(${JSON.stringify(order.items.map((i) => i.productId))}))`);
+  const byId = new Map(rows.map((r) => [r.id, r]));
   const lines = [];
   for (const item of order.items) {
-    const p = await db.get(sql`
-      SELECT id, name, price, track_stock AS trackStock, stock, is_active AS isActive
-      FROM products WHERE id = ${item.productId}`);
+    const p = byId.get(item.productId);
     if (!p || !p.isActive) throw fail('PRODUCT_UNAVAILABLE', 'A product in the cart is no longer available', { productId: item.productId });
     if (p.trackStock && p.stock < item.quantity) {
       throw fail('OUT_OF_STOCK', `Not enough stock for ${p.name}`, { productId: p.id, available: p.stock });
@@ -96,20 +101,26 @@ export async function checkout(input, userId) {
   const saleId = inserted.rows[0].id;
 
   try {
+    await db.run(sql`
+      INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price, subtotal)
+      VALUES ${joinSql(lines.map((l) => sql`(${saleId}, ${l.product.id}, ${l.product.name}, ${l.quantity}, ${l.unitPrice}, ${lineSubtotal(l.unitPrice, l.quantity)})`))}`);
+    // One conditional UPDATE per tracked line keeps stock from going below zero under concurrent sales.
+    const taken = [];
     for (const l of lines) {
-      await db.run(sql`
-        INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price, subtotal)
-        VALUES (${saleId}, ${l.product.id}, ${l.product.name}, ${l.quantity}, ${l.unitPrice}, ${lineSubtotal(l.unitPrice, l.quantity)})`);
       if (!l.product.trackStock) continue;
-      const left = await changeStock({
-        productId: l.product.id, delta: -l.quantity, type: 'sale',
-        referenceType: 'sale', referenceId: saleId, userId,
-      });
-      if (left === null) throw fail('OUT_OF_STOCK', `Not enough stock for ${l.product.name}`, { productId: l.product.id });
+      const res = await db.run(sql`
+        UPDATE products SET stock = stock - ${l.quantity}, updated_at = ${created}
+        WHERE id = ${l.product.id} AND stock >= ${l.quantity} RETURNING id`);
+      if (!res.rowsAffected) {
+        await recordSaleMovements(saleId, userId, taken, created); // so rollback can give these back
+        throw fail('OUT_OF_STOCK', `Not enough stock for ${l.product.name}`, { productId: l.product.id });
+      }
+      taken.push(l);
     }
+    await recordSaleMovements(saleId, userId, taken, created);
     await db.run(sql`
       INSERT INTO payments (sale_id, method, amount, reference_number, created_at)
-      VALUES (${saleId}, ${order.method}, ${paid}, ${order.reference}, ${created})`);
+      VALUES (${saleId}, ${order.method}, ${totals.total}, ${order.reference}, ${created})`); // amount applied to the sale; cash handed over is sales.paid
 
     const receiptNumber = await nextReceiptNumber(created);
     const done = await db.run(sql`
@@ -121,6 +132,13 @@ export async function checkout(input, userId) {
     throw e;
   }
   return getSaleDetail(saleId);
+}
+
+async function recordSaleMovements(saleId, userId, lines, created) {
+  if (!lines.length) return;
+  await db.run(sql`
+    INSERT INTO stock_movements (product_id, type, quantity, reference_type, reference_id, user_id, created_at)
+    VALUES ${joinSql(lines.map((l) => sql`(${l.product.id}, 'sale', ${-l.quantity}, 'sale', ${saleId}, ${userId}, ${created})`))}`);
 }
 
 async function existingResult(existing) {
@@ -138,23 +156,24 @@ async function nextReceiptNumber(unix) {
 }
 
 // Gives stock back for a pending sale and marks it failed. Safe to call twice:
-// only the call that flips pending → failed does the rollback.
+// only the call that flips pending → failed does the rollback. Three queries in
+// total, whatever the number of lines (Cloudflare D1 Free: 50 queries per request).
 export async function rollbackSale(saleId, userId = null) {
   const claimed = await db.run(sql`UPDATE sales SET status = 'failed' WHERE id = ${saleId} AND status = 'pending'`);
   if (!claimed.rowsAffected) return false;
-  const moves = await db.all(sql`
-    SELECT product_id AS productId, quantity FROM stock_movements
-    WHERE reference_type = 'sale' AND reference_id = ${saleId} AND type = 'sale'`);
-  for (const m of moves) {
-    await changeStock({
-      productId: m.productId, delta: -m.quantity, type: 'return',
-      referenceType: 'sale', referenceId: saleId, userId, note: 'Checkout cancelled', allowNegative: true,
-    });
-  }
+  const taken = sql`SELECT product_id, quantity FROM stock_movements WHERE reference_type = 'sale' AND reference_id = ${saleId} AND type = 'sale'`;
+  await db.run(sql`
+    UPDATE products SET updated_at = ${now()},
+      stock = stock - (SELECT sum(t.quantity) FROM (${taken}) t WHERE t.product_id = products.id)
+    WHERE id IN (SELECT product_id FROM (${taken}))`);
+  // The matching "return" movements keep the stock history explainable.
+  await db.run(sql`
+    INSERT INTO stock_movements (product_id, type, quantity, reference_type, reference_id, user_id, note, created_at)
+    SELECT product_id, 'return', -quantity, 'sale', ${saleId}, ${userId}, 'Checkout cancelled', ${now()} FROM (${taken})`);
   return true;
 }
 
-export async function rollbackStalePending(limit = 20) {
+export async function rollbackStalePending(limit = 10) {
   const stale = await db.all(sql`
     SELECT id FROM sales WHERE status = 'pending' AND created_at < ${now() - PENDING_TIMEOUT} ORDER BY id LIMIT ${limit}`);
   let count = 0;

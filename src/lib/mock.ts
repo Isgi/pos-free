@@ -99,7 +99,7 @@ const handlers: Record<string, (input: any) => unknown> = {
       cashierId: 1, cashierName: me.name, ...totals, paid, change: changeDue(totals.total, paid), status: 'completed', note: null,
       createdAt: now(), completedAt: now(),
       items: lines.map((l, i) => ({ id: i + 1, productId: l.p.id, productName: l.p.name, quantity: l.quantity, unitPrice: l.unitPrice, subtotal: l.unitPrice * l.quantity })),
-      payments: [{ method: input.payment.method, amount: paid, referenceNumber: input.payment.reference ?? null }],
+      payments: [{ method: input.payment.method, amount: totals.total, referenceNumber: input.payment.reference ?? null }],
     }
     sales.unshift(sale)
     return sale

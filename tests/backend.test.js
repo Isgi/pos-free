@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { freshStore, tg, call } from './helpers.js';
-import { db } from './sdk/db.js';
-import { apiCalls, apiBehavior, BotApiError } from './sdk/index.js';
-import { sql } from './sdk/db.js';
+import { freshStore, tg, call, apiCalls, apiBehavior } from './helpers.js';
+import { db, sql } from '../cloudflare/sdk/db.js';
 import * as me from '../tgcloud/endpoints/me.js';
 import * as setupStore from '../tgcloud/endpoints/setupStore.js';
 import * as createInvite from '../tgcloud/endpoints/createInvite.js';
@@ -45,7 +43,7 @@ const sale = (items, payment = { method: 'cash' }, extra = {}) => ({
   clientKey: `key-${Math.random().toString(36).slice(2, 12)}`, items, payment, ...extra,
 });
 
-beforeEach(freshStore);
+beforeEach(() => { freshStore(); });
 
 describe('owner bootstrap and staff', () => {
   it('makes the first visitor the owner and nobody else', async () => {
@@ -151,6 +149,9 @@ describe('checkout', () => {
     expect(r.result).toMatchObject({ status: 'completed', subtotal: 38000, total: 38000, paid: 50000, change: 12000 });
     expect(r.result.receiptNumber).toMatch(/^\d{8}-0001$/);
     expect(r.result.items.map((i) => i.productName)).toEqual(['Kopi', 'Teh']);
+    expect(r.result.payments).toEqual([{ method: 'cash', amount: 38000, referenceNumber: null }]);
+    const report = (await call(dailyReport, {}, OWNER)).result;
+    expect(report.byMethod).toEqual([{ method: 'cash', count: 1, amount: 38000 }]); // change is not revenue
     const catalog = await call(listCatalog, {}, OWNER);
     expect(catalog.result.products.find((p) => p.id === kopi.id).stock).toBe(3);
   });
@@ -230,7 +231,7 @@ describe('history, report, receipt', () => {
     expect(msg.params.chat_id).toBe(100);
     expect(msg.params.text).toContain('Toko Maju');
     expect(msg.params.text).toContain('Rp 15.000');
-    apiBehavior.sendMessage = () => { throw new BotApiError(403, 'Forbidden: bot was blocked by the user'); };
+    apiBehavior.sendMessage = () => ({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' });
     expect((await call(sendReceipt, { id: s.result.id }, OWNER)).code).toBe('CHAT_NOT_ALLOWED');
   });
 });

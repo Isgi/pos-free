@@ -1,4 +1,4 @@
-# 6. Owner and staff
+# 7. Owner, staff and stock
 
 There are three roles:
 

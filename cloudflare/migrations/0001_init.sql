@@ -1,0 +1,21 @@
+-- Generated from tgcloud/schema.js by scripts/cf-migration.mjs
+CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS invites (token TEXT PRIMARY KEY, role TEXT NOT NULL, created_by INTEGER NOT NULL, expires_at INTEGER NOT NULL, used_by INTEGER, used_at INTEGER, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS members (user_id INTEGER PRIMARY KEY, role TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', invited_by INTEGER, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS payments (id INTEGER PRIMARY KEY AUTOINCREMENT, sale_id INTEGER NOT NULL, method TEXT NOT NULL, amount INTEGER NOT NULL, reference_number TEXT, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_payments_sale ON payments (sale_id);
+CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, category_id INTEGER, name TEXT NOT NULL, sku TEXT, barcode TEXT, price INTEGER NOT NULL, cost_price INTEGER NOT NULL DEFAULT 0, unit TEXT NOT NULL DEFAULT 'pcs', image TEXT, image_version INTEGER NOT NULL DEFAULT 0, track_stock INTEGER NOT NULL DEFAULT 1, stock REAL NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_products_category ON products (category_id);
+CREATE INDEX IF NOT EXISTS idx_products_barcode ON products (barcode);
+CREATE TABLE IF NOT EXISTS sale_items (id INTEGER PRIMARY KEY AUTOINCREMENT, sale_id INTEGER NOT NULL, product_id INTEGER NOT NULL, product_name TEXT NOT NULL, quantity REAL NOT NULL, unit_price INTEGER NOT NULL, subtotal INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items (sale_id);
+CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY AUTOINCREMENT, client_key TEXT NOT NULL, receipt_number TEXT, cashier_id INTEGER NOT NULL, subtotal INTEGER NOT NULL, discount INTEGER NOT NULL DEFAULT 0, tax INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL, paid INTEGER NOT NULL, change_due INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL, completed_at INTEGER);
+CREATE UNIQUE INDEX IF NOT EXISTS uidx_sales_client_key ON sales (client_key);
+CREATE INDEX IF NOT EXISTS idx_sales_created ON sales (created_at);
+CREATE INDEX IF NOT EXISTS idx_sales_cashier ON sales (cashier_id, created_at);
+CREATE TABLE IF NOT EXISTS stock_movements (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL, type TEXT NOT NULL, quantity REAL NOT NULL, reference_type TEXT, reference_id INTEGER, user_id INTEGER, note TEXT, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_movements_product ON stock_movements (product_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_movements_ref ON stock_movements (reference_type, reference_id);
+CREATE TABLE IF NOT EXISTS store (id INTEGER PRIMARY KEY, name TEXT NOT NULL, address TEXT, phone TEXT, currency TEXT NOT NULL DEFAULT 'IDR', tz_offset INTEGER NOT NULL DEFAULT 420, logo TEXT, receipt_footer TEXT, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, username TEXT, lang TEXT, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER);

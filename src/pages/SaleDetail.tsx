@@ -29,7 +29,7 @@ export default function SaleDetail({ saleId }: { saleId: number }) {
             {row(t('cart.subtotal'), money(sale.subtotal))}
             {sale.discount > 0 && row(t('cart.discount'), `-${money(sale.discount)}`)}
             {row(t('cart.total'), money(sale.total), true)}
-            {sale.payments.map((p, i) => <div key={i}>{row(`${t(`payment.${p.method}`)}${p.referenceNumber ? ` (${p.referenceNumber})` : ''}`, money(p.amount))}</div>)}
+            {sale.payments.map((p, i) => <div key={i}>{row(`${t(`payment.${p.method}`)}${p.referenceNumber ? ` (${p.referenceNumber})` : ''}`, money(p.method === 'cash' && sale.paid ? sale.paid : p.amount))}</div>)}
             {sale.change > 0 && row(t('payment.change'), money(sale.change))}
           </>
         )}

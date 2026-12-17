@@ -1,0 +1,35 @@
+# Cloudflare deploy (Workers + D1, optional R2). Guide: docs/guide/cloudflare.md
+# One Worker serves the Mini App (dist/) and the API at https://<name>.<your-subdomain>.workers.dev
+name = "pos-free"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# tgcloud/ imports `sdk` / `sdk/db` (Telegram Serverless); on Cloudflare they map to the adapter.
+[alias]
+"sdk" = "./cloudflare/sdk/index.js"
+"sdk/db" = "./cloudflare/sdk/db.js"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/telegram", "/telegram/*", "/img/*"]
+
+# No database_id: `wrangler deploy` creates the database and writes the id here.
+[[d1_databases]]
+binding = "DB"
+database_name = "pos-free"
+migrations_dir = "cloudflare/migrations"
+
+# Optional photo storage in R2 (needs a payment method on the Cloudflare account,
+# free up to 10 GB). Uncomment to enable; without it photos are stored in D1.
+# [[r2_buckets]]
+# binding = "IMAGES"
+
+# Rolls back checkouts that crashed half-way (tgcloud/tasks/reconcilePending.js). UTC.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[observability]
+enabled = true

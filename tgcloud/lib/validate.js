@@ -60,10 +60,12 @@ export function bool(input, field, fallback = false) {
   return value;
 }
 
-// Data URL images produced by the Mini App's resizer. kv/SQLite rows stay small.
+// Data URL images produced by the Mini App's resizer (rows stay small), or the
+// path of a photo the Cloudflare Worker already moved to R2 (cloudflare/images.js).
 export function image(input, field, { maxLength = 60_000 } = {}) {
   const value = input?.[field];
   if (value === undefined || value === null || value === '') return null;
+  if (typeof value === 'string' && /^\/img\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(value)) return value;
   if (typeof value !== 'string' || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
     throw new ValidationError(field, `${field} must be an image`);
   }

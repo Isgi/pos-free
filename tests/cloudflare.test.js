@@ -1,0 +1,160 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { freshStore, BOT_TOKEN, apiCalls } from './helpers.js';
+import { FakeD1, applyMigrations } from './sdk/d1.js';
+import { verifyInitData, signInitData } from '../cloudflare/initData.js';
+import { endpoints } from '../cloudflare/endpoints.js';
+import { ddl } from '../cloudflare/sdk/sql.js';
+import { KV_TABLE } from '../cloudflare/schema-extra.js';
+import { MAX_LINES } from '../tgcloud/lib/sales.js';
+import * as schema from '../tgcloud/schema.js';
+import worker from '../cloudflare/worker.js';
+
+const now = () => Math.floor(Date.now() / 1000);
+const userFields = (id) => ({ auth_date: now(), query_id: 'Q', user: { id, first_name: `U${id}`, language_code: 'en' } });
+
+class FakeR2 {
+  objects = new Map();
+  async put(key, bytes, opts) { this.objects.set(key, { bytes, httpMetadata: opts.httpMetadata }); }
+  async get(key) { const o = this.objects.get(key); return o ? { body: o.bytes, httpMetadata: o.httpMetadata } : null; }
+}
+
+let env;
+const ctx = { waitUntil: (p) => p };
+async function apiCall(name, input, id = 100, initData) {
+  const auth = initData ?? (await signInitData(userFields(id), BOT_TOKEN));
+  const res = await worker.fetch(new Request(`https://pos.example.workers.dev/api/${name}`, {
+    method: 'POST', headers: { Authorization: `tma ${auth}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  }), env, ctx);
+  return { status: res.status, body: await res.json() };
+}
+
+beforeEach(() => {
+  env = freshStore({ WEBHOOK_SECRET: 's3cret', ASSETS: { fetch: () => new Response('<html>app</html>') } });
+});
+
+describe('initData verification', () => {
+  it('accepts genuine, rejects forged, other-bot and expired data', async () => {
+    const good = await signInitData(userFields(7), BOT_TOKEN);
+    expect((await verifyInitData(good, BOT_TOKEN)).user.id).toBe(7);
+    expect(await verifyInitData(good.replace('U7', 'U8'), BOT_TOKEN)).toBeNull();
+    expect(await verifyInitData(good, '999:OTHER')).toBeNull();
+    const old = await signInitData({ ...userFields(7), auth_date: now() - 2 * 86400 }, BOT_TOKEN);
+    expect(await verifyInitData(old, BOT_TOKEN)).toBeNull();
+    expect(await verifyInitData('', BOT_TOKEN)).toBeNull();
+  });
+});
+
+describe('worker', () => {
+  it('runs endpoints with verified users and Telegram-style responses', async () => {
+    expect((await apiCall('me', {}, 100, 'hash=bad')).status).toBe(401);
+    const me = await apiCall('me', {});
+    expect(me.body).toMatchObject({ ok: true, result: { member: { role: 'owner' }, needsSetup: true } });
+    expect((await apiCall('setupStore', { name: 'Toko' }, 200)).body).toMatchObject({ ok: false, error_type: 'ENDPOINT_ERROR', parameters: { code: 'NOT_MEMBER' } });
+    expect((await apiCall('nope', {})).status).toBe(404);
+    expect((await apiCall('me', [])).status).toBe(400);
+  });
+
+  it('keeps photos in D1 without R2, and moves them to R2 when bound', async () => {
+    const img = 'data:image/jpeg;base64,' + btoa('fake-jpeg-bytes');
+    await apiCall('me', {});
+    const inD1 = await apiCall('saveProduct', { name: 'Kopi', price: 1000, image: img });
+    let photos = await apiCall('getProductImages', { ids: [inD1.body.result.id] });
+    expect(photos.body.result[0].image).toBe(img);
+
+    env.IMAGES = new FakeR2();
+    const inR2 = await apiCall('saveProduct', { name: 'Teh', price: 1000, image: img });
+    photos = await apiCall('getProductImages', { ids: [inR2.body.result.id] });
+    const path = photos.body.result[0].image;
+    expect(path).toMatch(/^\/img\/[a-f0-9]{64}\.jpg$/);
+    const served = await worker.fetch(new Request(`https://pos.example.workers.dev${path}`), env, ctx);
+    expect(served.status).toBe(200);
+    expect(served.headers.get('Cache-Control')).toContain('immutable');
+    expect((await worker.fetch(new Request('https://pos.example.workers.dev/img/not-a-hash.jpg'), env, ctx)).status).toBe(404);
+  });
+
+  it('fits the biggest allowed sale into the 50-query budget of D1 Free', async () => {
+    await apiCall('me', {});
+    const ids = [];
+    for (let i = 0; i < MAX_LINES; i++) ids.push((await apiCall('saveProduct', { name: `P${i}`, price: 100, initialStock: 5 })).body.result.id);
+    let queries = 0;
+    const prepare = env.DB.prepare.bind(env.DB);
+    env.DB.prepare = (text) => { queries++; return prepare(text); };
+    const sale = await apiCall('checkout', { clientKey: 'budget-test-1', items: ids.map((productId) => ({ productId, quantity: 1 })), payment: { method: 'qris' } });
+    expect(sale.body.result.status).toBe('completed');
+    console.info(`checkout with ${MAX_LINES} lines used ${queries} D1 queries`)
+    expect(queries).toBeLessThanOrEqual(50);
+    const tooMany = await apiCall('checkout', { clientKey: 'budget-test-2', items: [...ids, 9999].map((productId) => ({ productId, quantity: 1 })), payment: { method: 'qris' } });
+    expect(tooMany.body.parameters.code).toBe('TOO_MANY_LINES');
+  });
+
+  it('accepts bot updates only with the webhook secret', async () => {
+    const update = { update_id: 1, message: { chat: { id: 5, type: 'private' }, from: { id: 5, language_code: 'en' }, text: 'hi' } };
+    const send = (secret) => worker.fetch(new Request('https://pos.example.workers.dev/telegram', {
+      method: 'POST', headers: secret ? { 'X-Telegram-Bot-Api-Secret-Token': secret } : {}, body: JSON.stringify(update),
+    }), env, ctx);
+    expect((await send('wrong')).status).toBe(403);
+    expect((await send('s3cret')).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(apiCalls.find((c) => c.method === 'sendMessage').params.chat_id).toBe(5);
+  });
+
+  it('registers the webhook and menu button with the setup secret', async () => {
+    const setup = (secret) => worker.fetch(new Request('https://pos.example.workers.dev/telegram/setup', { method: 'POST', headers: { 'X-Setup-Secret': secret } }), env, ctx);
+    expect((await setup('nope')).status).toBe(403);
+    const res = await (await setup('s3cret')).json();
+    expect(res).toMatchObject({ ok: true, bot: 'test_bot', miniAppUrl: 'https://pos.example.workers.dev/' });
+    expect(apiCalls.find((c) => c.method === 'setWebhook').params).toMatchObject({ url: 'https://pos.example.workers.dev/telegram', secret_token: 's3cret' });
+  });
+
+  it('serves the Mini App for every other path', async () => {
+    const res = await worker.fetch(new Request('https://pos.example.workers.dev/history'), env, ctx);
+    expect(await res.text()).toContain('app');
+  });
+});
+
+describe('consistency', () => {
+  it('registers every tgcloud endpoint', () => {
+    const files = readdirSync(new URL('../tgcloud/endpoints/', import.meta.url)).map((f) => f.replace(/\.js$/, '')).sort();
+    expect(Object.keys(endpoints).sort()).toEqual(files);
+  });
+
+  it('D1 migrations produce the same tables as tgcloud/schema.js', () => {
+    const columns = (conn) => Object.fromEntries(
+      conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()
+        .map(({ name }) => [name, conn.prepare(`PRAGMA table_info(${name})`).all().map((c) => `${c.name}:${c.type}:${c.notnull}`).sort()])
+    );
+    const fromSchema = new DatabaseSync(':memory:');
+    fromSchema.exec(`${ddl(schema)}\n${KV_TABLE}`);
+    const fromMigrations = applyMigrations(new FakeD1()).conn;
+    expect(columns(fromMigrations)).toEqual(columns(fromSchema));
+  });
+});
+
+describe('checkout failure within budget', () => {
+  it('rolls back a sale that runs out of stock on the last line, under 50 queries', async () => {
+    await apiCall('me', {});
+    const ids = [];
+    for (let i = 0; i < MAX_LINES; i++) ids.push((await apiCall('saveProduct', { name: `P${i}`, price: 100, initialStock: 5 })).body.result.id);
+    // Someone else sells the last product's stock between the check and the update.
+    const prepare = env.DB.prepare.bind(env.DB);
+    let queries = 0;
+    let sabotaged = false;
+    env.DB.prepare = (text) => {
+      queries++;
+      if (!sabotaged && text.includes('UPDATE products SET stock = stock -')) {
+        sabotaged = true;
+        env.DB.conn.exec(`UPDATE products SET stock = 0 WHERE id = ${ids[ids.length - 1]}`);
+      }
+      return prepare(text);
+    };
+    const res = await apiCall('checkout', { clientKey: 'fail-key-1', items: ids.map((productId) => ({ productId, quantity: 1 })), payment: { method: 'qris' } });
+    expect(res.body.parameters.code).toBe('OUT_OF_STOCK');
+    console.info(`failed checkout used ${queries} D1 queries`);
+    expect(queries).toBeLessThanOrEqual(50);
+    env.DB.prepare = prepare;
+    const stocks = env.DB.conn.prepare('SELECT stock FROM products ORDER BY id').all().map((r) => r.stock);
+    expect(stocks).toEqual([...Array(MAX_LINES - 1).fill(5), 0]);
+  });
+});

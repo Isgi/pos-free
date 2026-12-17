@@ -1,4 +1,4 @@
-# 7. Change colors, logo and name
+# 8. Change colors, logo and name
 
 ## Store name, address, logo, receipt text
 
@@ -14,7 +14,7 @@ All colors live in one file: `src/styles/theme.css`. Example — make the app gr
 ```
 
 Easiest way: ask your AI assistant, e.g. *"Make the main color green like #16a34a"*.
-It edits `theme.css`, shows you a preview (`npm run dev`), and uploads it (`npm run deploy`).
+It edits `theme.css`, shows you a preview (`npm run dev`), and uploads it again.
 
 The original design values are in `design/tokens.json`; the screens are in `design/screens/`.
 

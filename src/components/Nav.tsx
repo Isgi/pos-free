@@ -37,7 +37,7 @@ export function Drawer({ open, onOpenChange }: { open: boolean; onOpenChange(v: 
               <i.icon className="size-6" /> {t(i.label)}
             </button>
           ))}
-          <a className="flex items-center gap-4 rounded-md px-3 py-3 text-base hover:bg-white/10" href="https://github.com/Isgi/pos-telegram/tree/main/docs/guide" target="_blank" rel="noreferrer">
+          <a className="flex items-center gap-4 rounded-md px-3 py-3 text-base hover:bg-white/10" href="https://github.com/Isgi/pos-free/tree/main/docs/guide" target="_blank" rel="noreferrer">
             <LifeBuoy className="size-6" /> {t('nav.help')}
           </a>
         </nav>
