@@ -67,7 +67,8 @@ The step-by-step user flow (setup, deploy, staff, theme, printer) lives in
     `BotApiError`. No `tasks.enqueue` (use the existing cron), no query builder (`db.select…`).
     Add a new endpoint to `cloudflare/endpoints.js`, a new handler/task to `cloudflare/worker.js`.
 12. **Query budget: ≤ 50 database queries per request** (Cloudflare D1 Free). Avoid queries in
-    loops; use `json_each(...)` and multi-row `INSERT … VALUES` (`tgcloud/lib/sqlUtil.js`). Checkout
+    loops; use `IN ${inList(ids)}` and multi-row `INSERT … VALUES` (`tgcloud/lib/sqlUtil.js`). Use only
+    plain SQLite: no `json_each`/JSON functions (not documented on Telegram Serverless). Checkout
     is capped at `MAX_LINES` products and tested against the budget.
 
 ## Commands

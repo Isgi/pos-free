@@ -1,6 +1,7 @@
 import { db } from 'sdk';
 import { sql } from 'sdk/db';
 import { endpoint, fail } from '../lib/auth.js';
+import { inList } from '../lib/sqlUtil.js';
 
 // Photos for up to 50 products: [{ id, imageVersion, image }].
 // The Mini App asks only for photos it doesn't have cached yet.
@@ -12,5 +13,5 @@ export default endpoint('catalog.read', async (input) => {
   if (ids.length === 0) return [];
   return db.all(sql`
     SELECT id, image_version AS imageVersion, image FROM products
-    WHERE id IN (SELECT value FROM json_each(${JSON.stringify(ids)})) AND image IS NOT NULL`);
+    WHERE id IN ${inList(ids)} AND image IS NOT NULL`);
 });

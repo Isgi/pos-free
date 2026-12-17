@@ -11,7 +11,11 @@ export class FakeD1 {
     const conn = this.conn;
     let params = [];
     const stmt = {
-      bind(...values) { params = values; return stmt; },
+      bind(...values) {
+        if (values.length > 100) throw new Error(`D1_ERROR: too many SQL variables (${values.length} > 100)`);
+        params = values;
+        return stmt;
+      },
       async all() {
         const s = conn.prepare(text);
         if (/^\s*(select|with)\b/i.test(text) || /\breturning\b/i.test(text)) {

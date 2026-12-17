@@ -1,6 +1,6 @@
 import { db, kv } from 'sdk';
 import { sql } from 'sdk/db';
-import { joinSql } from './sqlUtil.js';
+import { joinSql, inList, chunkRows } from './sqlUtil.js';
 import { fail } from './auth.js';
 import { computeTotals, changeDue, lineSubtotal } from './money.js';
 import { localDate } from './time.js';
@@ -67,7 +67,7 @@ export async function checkout(input, userId) {
   // Prices always come from the database, never from the Mini App (one query for all lines).
   const rows = await db.all(sql`
     SELECT id, name, price, track_stock AS trackStock, stock, is_active AS isActive
-    FROM products WHERE id IN (SELECT value FROM json_each(${JSON.stringify(order.items.map((i) => i.productId))}))`);
+    FROM products WHERE id IN ${inList(order.items.map((i) => i.productId))}`);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const lines = [];
   for (const item of order.items) {
@@ -101,9 +101,11 @@ export async function checkout(input, userId) {
   const saleId = inserted.rows[0].id;
 
   try {
-    await db.run(sql`
-      INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price, subtotal)
-      VALUES ${joinSql(lines.map((l) => sql`(${saleId}, ${l.product.id}, ${l.product.name}, ${l.quantity}, ${l.unitPrice}, ${lineSubtotal(l.unitPrice, l.quantity)})`))}`);
+    for (const part of chunkRows(lines, 6)) {
+      await db.run(sql`
+        INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price, subtotal)
+        VALUES ${joinSql(part.map((l) => sql`(${saleId}, ${l.product.id}, ${l.product.name}, ${l.quantity}, ${l.unitPrice}, ${lineSubtotal(l.unitPrice, l.quantity)})`))}`);
+    }
     // One conditional UPDATE per tracked line keeps stock from going below zero under concurrent sales.
     const taken = [];
     for (const l of lines) {
@@ -135,10 +137,11 @@ export async function checkout(input, userId) {
 }
 
 async function recordSaleMovements(saleId, userId, lines, created) {
-  if (!lines.length) return;
-  await db.run(sql`
-    INSERT INTO stock_movements (product_id, type, quantity, reference_type, reference_id, user_id, created_at)
-    VALUES ${joinSql(lines.map((l) => sql`(${l.product.id}, 'sale', ${-l.quantity}, 'sale', ${saleId}, ${userId}, ${created})`))}`);
+  for (const part of chunkRows(lines, 7)) {
+    await db.run(sql`
+      INSERT INTO stock_movements (product_id, type, quantity, reference_type, reference_id, user_id, created_at)
+      VALUES ${joinSql(part.map((l) => sql`(${l.product.id}, 'sale', ${-l.quantity}, 'sale', ${saleId}, ${userId}, ${created})`))}`);
+  }
 }
 
 async function existingResult(existing) {
