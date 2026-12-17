@@ -13,14 +13,15 @@ function useHomeScreenStatus() {
 // Dismissible banner on the cashier screen until the app is on the home screen.
 export function HomeScreenBanner() {
   const status = useHomeScreenStatus()
-  const [hidden, setHidden] = useState(() => localStorage.getItem('homeScreenBanner') === 'hidden')
+  // localStorage can throw in locked-down WebViews: then the banner simply stays until dismissed this session.
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem('homeScreenBanner') === 'hidden' } catch { return false } })
   if (hidden || (status !== 'missed' && status !== 'unknown')) return null
   return (
     <div className="mb-5 flex items-center gap-3 rounded-xl bg-surface p-4 shadow-card">
       <Smartphone className="size-7 shrink-0 text-primary" />
       <p className="flex-1 text-sm">{t('home.bannerText')}</p>
       <Button className="h-9" onClick={addToHomeScreen}>{t('home.add')}</Button>
-      <button aria-label={t('home.dismiss')} onClick={() => { localStorage.setItem('homeScreenBanner', 'hidden'); setHidden(true) }}>
+      <button aria-label={t('home.dismiss')} onClick={() => { try { localStorage.setItem('homeScreenBanner', 'hidden') } catch { /* keep going */ } setHidden(true) }}>
         <X className="size-5 text-ink/50" />
       </button>
     </div>

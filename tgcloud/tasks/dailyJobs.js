@@ -9,6 +9,8 @@ import { now } from '../lib/util.js';
 import { db } from 'sdk';
 import { sql } from 'sdk/db';
 
+const MAX_BACKUP_BYTES = 45_000_000; // Bot API limit for sendDocument is 50 MB
+
 // Runs every 10 minutes (same schedule as reconcilePending). Once the store's
 // local time reaches store.report_hour it sends, once per day and one job per run
 // (to stay under 50 queries/subrequests on Cloudflare Free):
@@ -21,13 +23,15 @@ export default async function () {
   const date = localDate(t, tz);
   if (Number(localDateTime(t, tz).slice(11, 13)) < store.reportHour) return 'not yet';
   const ttl = 3 * 86400;
+  // At 00:xx today has barely started: report the day that just ended instead.
+  const reportDate = store.reportHour === 0 ? localDate(t - 86400, tz) : date;
 
   // Each job claims its day first (so two cron runs can't both send), and gives the
   // claim back when it failed for a temporary reason, so the next run (10 min later) retries.
   const summaryKey = `daily:summary:${date}`;
   if (await kv.add(summaryKey, 1, { ttl })) {
     try {
-      const report = await buildDailyReport(date, tz);
+      const report = await buildDailyReport(reportDate, tz);
       const low = store.lowStockAt > 0 ? await lowStockProducts(store.lowStockAt, 15) : [];
       const { retry } = await notifyOwners((lang) => {
         const parts = [reportMessage(report, store, lang, bt(lang).summary)];
@@ -46,6 +50,11 @@ export default async function () {
   if (store.backupEnabled && await kv.add(backupKey, 1, { ttl })) {
     try {
       const bytes = utf8(JSON.stringify(await exportBackup()));
+      if (bytes.length > MAX_BACKUP_BYTES) {
+        // Telegram bots can send files up to 50 MB: tell the owner instead of failing silently.
+        await notifyOwners((lang) => bt(lang).backupTooLarge);
+        return 'backup too large';
+      }
       let delivered = 0;
       let transient = false;
       for (const id of await ownerIds()) {

@@ -23,8 +23,10 @@ export async function uploadToTelegram(dataUrl, chatId) {
     await api.deleteMessage({ chat_id: chatId, message_id: msg.message_id }).catch(() => {});
     return fileId ? `${TG_PREFIX}${fileId}` : null;
   } catch (e) {
-    if (e instanceof BotApiError) return null; // e.g. 403: user never started the bot
-    throw e;
+    // 403: user never started the bot; network/5xx: Telegram unreachable. Either way the
+    // caller keeps the photo in the database instead of failing the whole save.
+    console.warn(`photo upload to Telegram failed: ${e instanceof BotApiError ? e.description : e.message}`);
+    return null;
   }
 }
 

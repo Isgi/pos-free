@@ -30,8 +30,9 @@ same `CODE` (`fail('CODE'` in `tgcloud/`) to find where it is thrown.
 | `/laporan` says only owner/admin | sender is a cashier or not a member | expected; owner/admin only |
 | Bot commands don't show in the menu | menu registered once on first message | send any message to the bot; Cloudflare: `DELETE FROM kv_store WHERE key = 'bot:commands:v1'` |
 | Sales on the wrong day / summary at the wrong hour | store time zone came from a phone with a wrong clock/zone at setup | after the user's OK set minutes east of UTC (WIB 420, WITA 480, WIT 540): Cloudflare `npx wrangler d1 execute DB --remote --command "UPDATE store SET tz_offset = 480 WHERE id = 1"`; Telegram: a one-off task with the same `db.run` |
+| Backup never arrives (large store, Cloudflare Free) | the daily job needs more than the Free plan's 10 ms CPU per cron run, or the file is over 50 MB (the owner gets a message for that) | turn the backup off in Store settings, or use Workers Paid ($5/month, CPU 30 s) |
 | Product photo missing | Telegram file download failed (logs: `photo download failed`) | save the photo again in the product form |
-| Need to restore data | — | Cloudflare: `npm run cf:restore -- pos-backup-<date>.json > restore.sql`, then (after the user's OK) `npx wrangler d1 execute DB --remote --file restore.sql`. Telegram Serverless: not automated yet |
+| Need to restore data | — | Cloudflare: `node scripts/backup-to-sql.mjs pos-backup-<date>.json > restore.sql`, then (after the user's OK) `npx wrangler d1 execute DB --remote --file restore.sql`. Telegram Serverless: not automated yet |
 | Printer: `NO_WRITABLE_CHARACTERISTIC` / not found | not BLE, or unknown service UUID | Printer → Advanced → service UUID; `docs/guide/09-printer.md` |
 | `OUT_OF_STOCK` but stock looks fine | cached catalog is old, or someone sold it meanwhile | the app refreshes the catalog after this error; check `stock_movements` for the product |
 | `PRICE_CHANGED` | a price was edited while the cart was open | the app reloads prices and goes back to the cart; pay again |

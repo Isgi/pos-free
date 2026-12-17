@@ -150,7 +150,7 @@ counted (made-to-order, services): turn off *Track stock* on the product.
   ☰ → Manage Store → Store settings → *Messages from the bot*. The owner must press **Start** in the
   bot chat once. Commands for owner/admin: `/laporan`, `/stok`, `/help`.
 - **Restore** (Cloudflare) from a `pos-backup-<date>.json` the user sends you — only after their OK:
-  `npm run cf:restore -- <file> > restore.sql` then `npx wrangler d1 execute DB --remote --file restore.sql`.
+  `node scripts/backup-to-sql.mjs <file> > restore.sql` then `npx wrangler d1 execute DB --remote --file restore.sql`.
 - Product photos are stored on Telegram's servers automatically when possible (no setup).
 - *Add to home screen* is offered on the cashier screen and in ☰ → Account.
 - Guide: `docs/guide/07-owner-and-staff.md`.

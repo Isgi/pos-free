@@ -4,7 +4,9 @@
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const LOOKUP = new Map([...ABC].map((c, i) => [c, i]));
 
-export function bytesToBase64(bytes) {
+// Plain-JS versions (also the reference for tests). ~3 ms per 45 KB photo, too slow
+// for Cloudflare Free's 10 ms CPU budget when many photos are returned at once.
+export function bytesToBase64Slow(bytes) {
   let out = '';
   for (let i = 0; i < bytes.length; i += 3) {
     const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
@@ -15,7 +17,7 @@ export function bytesToBase64(bytes) {
   return out;
 }
 
-export function base64ToBytes(b64) {
+export function base64ToBytesSlow(b64) {
   const clean = b64.replace(/=+$/, '');
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let o = 0;
@@ -37,4 +39,20 @@ export function parseDataUrl(dataUrl) {
 
 export function toDataUrl(type, bytes) {
   return `data:${type};base64,${bytesToBase64(bytes)}`;
+}
+
+// Native btoa/atob when the runtime has them (Workers, browsers, Node), else the JS versions.
+export function bytesToBase64(bytes) {
+  if (typeof btoa !== 'function') return bytesToBase64Slow(bytes);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+export function base64ToBytes(b64) {
+  if (typeof atob !== 'function') return base64ToBytesSlow(b64);
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
 }

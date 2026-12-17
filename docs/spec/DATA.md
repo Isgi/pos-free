@@ -2,7 +2,7 @@
 
 Source of truth: `tgcloud/schema.js`. One bot = one store = one database (no `store_id`).
 
-**Rules:** times = unix seconds (INTEGER); money = whole rupiah (INTEGER); booleans = 0/1;
+**Rules:** the store time zone is a fixed offset in minutes (`tz_offset`, no daylight saving; Indonesia has none); times = unix seconds (INTEGER); money = whole rupiah (INTEGER); booleans = 0/1;
 quantities = REAL rounded to 3 decimals; no foreign keys (integrity in `tgcloud/lib/`);
 products are never deleted (`is_active = 0`). Queries use raw `sql` with camelCase aliases.
 

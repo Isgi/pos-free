@@ -65,7 +65,7 @@ All bot texts (EN/ID by the user's `language_code`) are in `tgcloud/lib/botText.
 |---|---|---|
 | Low-stock alert | `lib/notify.js` `alertLowStock()` after a completed checkout | owners; only when a product **crosses** `store.low_stock_at` (no repeats); never fails the sale |
 | Daily summary | `tasks/dailyJobs.js` + `lib/report.js` `buildDailyReport()` (same as the Report screen) + low-stock list | owners, at `report_hour` |
-| Daily backup | `lib/backup.js` `exportBackup()` → `sendDocument` `pos-backup-<date>.json` | owners, if `backup_enabled`; inline data-URL photos are left out. Restore (Cloudflare): `npm run cf:restore -- file.json > restore.sql` then `npx wrangler d1 execute DB --remote --file restore.sql` |
+| Daily backup | `lib/backup.js` `exportBackup()` → `sendDocument` `pos-backup-<date>.json` | owners, if `backup_enabled`; inline data-URL photos are left out. Restore (Cloudflare): `node scripts/backup-to-sql.mjs file.json > restore.sql` then `npx wrangler d1 execute DB --remote --file restore.sql` |
 | `/laporan`, `/stok` | `lib/botCommands.js` | `report.read` / `stock.adjust` (owner, admin); others get a refusal |
 | Photos on Telegram | `lib/photos.js` | `saveProduct` sends the photo to the uploader's chat (`sendPhoto`, silent), keeps `tg:<file_id>`, deletes the message. Bot can't message the user → photo stays a data URL. Order on Cloudflare: R2 (if bound) → Telegram → D1 |
 

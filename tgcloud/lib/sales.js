@@ -143,7 +143,7 @@ export async function checkout(input, userId) {
     await rollbackSale(saleId, userId, stockTaken && !movementsSaved ? tracked : null);
     throw e;
   }
-  await alertLowStock(tracked, await getStore());
+  await alertLowStock(tracked, await getStore().catch(() => null));
   return getSaleDetail(saleId);
 }
 

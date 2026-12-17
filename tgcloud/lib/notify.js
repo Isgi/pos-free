@@ -10,7 +10,14 @@ import { bt, langOf, lowStockMessage } from './botText.js';
 export async function notifyOwners(makeText, extra = {}) {
   let sent = 0;
   let transient = false;
-  for (const id of await ownerIds()) {
+  let owners = [];
+  try {
+    owners = await ownerIds();
+  } catch (e) {
+    console.warn(`notify: could not read owners: ${e.description ?? e.message}`);
+    return { sent: 0, retry: true };
+  }
+  for (const id of owners) {
     try {
       const user = await db.get(sql`SELECT lang FROM users WHERE id = ${id}`);
       await api.sendMessage({ chat_id: id, text: makeText(langOf(user?.lang)), parse_mode: 'HTML', ...extra });
@@ -31,7 +38,13 @@ export function crossedLowStock(lines, level) {
     .map((l) => ({ name: l.product.name, stock: Math.round((l.product.stock - l.quantity) * 1000) / 1000, unit: l.product.unit }));
 }
 
+// Called after a sale is saved: whatever goes wrong here must not turn a completed
+// sale into an error screen (the cashier would ring it up again).
 export async function alertLowStock(lines, store) {
-  const low = crossedLowStock(lines, store?.lowStockAt);
-  if (low.length) await notifyOwners((lang) => lowStockMessage(low, lang, bt(lang).lowAlert));
+  try {
+    const low = crossedLowStock(lines, store?.lowStockAt);
+    if (low.length) await notifyOwners((lang) => lowStockMessage(low, lang, bt(lang).lowAlert));
+  } catch (e) {
+    console.warn(`low-stock alert failed: ${e.description ?? e.message}`);
+  }
 }

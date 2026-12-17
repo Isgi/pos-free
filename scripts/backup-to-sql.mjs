@@ -1,6 +1,6 @@
 // Turns a backup file from the bot (pos-backup-YYYY-MM-DD.json) into SQL that
 // restores the store into an EMPTY database (Cloudflare D1):
-//   node scripts/backup-to-sql.mjs pos-backup-2026-12-17.json > restore.sql
+//   node scripts/backup-to-sql.mjs pos-backup-2026-12-17.json > restore.sql   (not `npm run`: its banner would end up in the SQL)
 //   npx wrangler d1 execute DB --remote --file restore.sql
 // Existing rows with the same id are replaced. Ask the owner before running it.
 import { readFileSync } from 'node:fs';
@@ -21,6 +21,15 @@ export function backupToSql(backup) {
       const cols = Object.keys(row).map(ident);
       out.push(`INSERT OR REPLACE INTO ${ident(table)} (${cols.join(', ')}) VALUES (${cols.map((c) => value(row[c])).join(', ')});`);
     }
+  }
+  // Receipt numbers must continue after the highest restored one (counters live in kv_store).
+  const highest = new Map();
+  for (const s of backup.tables.sales ?? []) {
+    const m = /^(\d{8})-(\d+)$/.exec(s.receipt_number ?? '');
+    if (m) highest.set(m[1], Math.max(highest.get(m[1]) ?? 0, Number(m[2])));
+  }
+  for (const [day, n] of highest) {
+    out.push(`INSERT OR REPLACE INTO kv_store (key, value, expires_at) VALUES ('rcpt:${day}', '${n}', CAST(strftime('%s', 'now') AS INTEGER) + 259200);`);
   }
   const owner = backup.tables.members?.find((m) => m.role === 'owner' && m.status === 'active');
   if (owner) out.push(`INSERT OR REPLACE INTO kv_store (key, value, expires_at) VALUES ('store:owner', '${Number(owner.user_id)}', NULL);`);

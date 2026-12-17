@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { freshStore, tg, call, apiCalls, apiBehavior } from './helpers.js';
 import { db, sql } from '../cloudflare/sdk/db.js';
-import { bytesToBase64, base64ToBytes } from '../tgcloud/lib/base64.js';
+import { bytesToBase64, base64ToBytes, bytesToBase64Slow, base64ToBytesSlow } from '../tgcloud/lib/base64.js';
 import { crossedLowStock } from '../tgcloud/lib/notify.js';
 import * as me from '../tgcloud/endpoints/me.js';
 import * as setupStore from '../tgcloud/endpoints/setupStore.js';
@@ -36,6 +36,8 @@ describe('base64', () => {
       const b64 = bytesToBase64(bytes);
       expect(b64).toBe(Buffer.from(bytes).toString('base64'));
       expect([...base64ToBytes(b64)]).toEqual([...bytes]);
+      expect(bytesToBase64Slow(bytes)).toBe(b64); // fallback path gives the same result
+      expect([...base64ToBytesSlow(b64)]).toEqual([...bytes]);
     }
   });
 });
@@ -182,7 +184,7 @@ describe('backup restore', () => {
 
 describe('audit 2 regressions', () => {
   it('daily summary is retried (not lost) when Telegram is temporarily down', async () => {
-    await ownerWithStore({ reportHour: 0 });
+    await ownerWithStore({ reportHour: 21 });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-17T14:05:00Z'));
     apiBehavior.sendMessage = () => ({ ok: false, error_code: 502, description: 'Bad Gateway' });
@@ -194,7 +196,7 @@ describe('audit 2 regressions', () => {
   });
 
   it('does not retry all day when the owner never started the bot (403)', async () => {
-    await ownerWithStore({ reportHour: 0 });
+    await ownerWithStore({ reportHour: 21 });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-17T14:05:00Z'));
     apiBehavior.sendMessage = () => ({ ok: false, error_code: 403, description: 'Forbidden' });
@@ -203,7 +205,7 @@ describe('audit 2 regressions', () => {
   });
 
   it('a failing report query gives the claim back and the error surfaces', async () => {
-    await ownerWithStore({ reportHour: 0 });
+    await ownerWithStore({ reportHour: 21 });
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-17T14:05:00Z'));
     const env = (await import('../cloudflare/sdk/env.js')).getEnv();
@@ -228,5 +230,67 @@ describe('audit 2 regressions', () => {
     delete apiBehavior.setMyCommands;
     await onMessage(msg('/help'));
     expect(calls('setMyCommands').filter((c) => c.params.commands)).toHaveLength(4); // 2 failed + 2 ok
+  });
+});
+
+describe('audit 3 regressions', () => {
+  it('hour 0 reports the day that just ended, not the empty new day', async () => {
+    await ownerWithStore({ reportHour: 0 });
+    const p = (await call(saveProduct, { name: 'Kopi', price: 1000, initialStock: 9 }, OWNER)).result;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T10:00:00Z')); // 17:00 WIB: the sale happens on the 17th
+    await call(checkout, sale(p.id, 1), OWNER);
+    vi.setSystemTime(new Date('2026-12-17T17:10:00Z')); // 00:10 WIB on the 18th
+    expect(await dailyJobs()).toBe('summary');
+    const text = calls('sendMessage').at(-1).params.text;
+    expect(text).toContain('2026-12-17');
+    expect(text).toContain('Rp 1.000');
+  });
+
+  it('a failing low-stock alert never turns a saved sale into an error', async () => {
+    await ownerWithStore({ lowStockAt: 5 });
+    const p = (await call(saveProduct, { name: 'Gula', price: 1000, initialStock: 6 }, OWNER)).result;
+    const env = (await import('../cloudflare/sdk/env.js')).getEnv();
+    const prepare = env.DB.prepare.bind(env.DB);
+    env.DB.prepare = (text) => { if (text.includes("role = 'owner'")) throw new Error('D1 is down'); return prepare(text); };
+    const res = await call(checkout, sale(p.id, 3), OWNER);
+    env.DB.prepare = prepare;
+    expect(res.result.status).toBe('completed');
+  });
+
+  it('updating the store without notification fields keeps the saved settings', async () => {
+    await ownerWithStore({ tzOffset: 480, reportHour: null, lowStockAt: 0, backupEnabled: false, address: 'Jl. A' });
+    const saved = (await call(setupStore, { name: 'Toko Baru' }, OWNER)).result; // like an older cached app
+    expect(saved).toMatchObject({ name: 'Toko Baru', tzOffset: 480, reportHour: null, lowStockAt: 0, backupEnabled: 0, address: 'Jl. A' });
+  });
+
+  it('a Telegram outage while saving a photo keeps the photo in the database', async () => {
+    await ownerWithStore();
+    apiBehavior.sendPhoto = () => { throw new Error('network down'); };
+    const p = (await call(saveProduct, { name: 'Kopi', price: 1000, image: IMG }, OWNER)).result;
+    expect((await db.get(sql`SELECT image FROM products WHERE id = ${p.id}`)).image).toBe(IMG);
+  });
+
+  it('too-large backups are announced instead of failing silently', async () => {
+    await ownerWithStore({ reportHour: 21 });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T14:05:00Z'));
+    expect(await dailyJobs()).toBe('summary');
+    await db.run(sql`UPDATE store SET receipt_footer = ${'x'.repeat(46_000_000)} WHERE id = 1`); // > 45 MB of JSON
+    expect(await dailyJobs()).toBe('backup too large');
+    expect(calls('sendDocument')).toHaveLength(0);
+    expect(calls('sendMessage').at(-1).params.text).toMatch(/terlalu besar/i) // the test owner's Telegram language is Indonesian;
+  });
+
+  it('restore continues receipt numbers after the highest restored one', async () => {
+    const { backupToSql } = await import('../scripts/backup-to-sql.mjs');
+    const { FakeD1, applyMigrations } = await import('./sdk/d1.js');
+    const sql_ = backupToSql({ app: 'pos-free', version: 1, tables: { sales: [
+      { id: 1, receipt_number: '20261217-0007' }, { id: 2, receipt_number: '20261217-0012' }, { id: 3, receipt_number: '20261216-0003' },
+    ] } });
+    const fresh = applyMigrations(new FakeD1());
+    fresh.exec(sql_.split('\n').filter((l) => l.includes('kv_store')).join('\n'));
+    const rows = fresh.conn.prepare("SELECT key, value FROM kv_store WHERE key LIKE 'rcpt:%' ORDER BY key").all().map((r) => ({ ...r }));
+    expect(rows).toEqual([{ key: 'rcpt:20261216', value: '3' }, { key: 'rcpt:20261217', value: '12' }]);
   });
 });

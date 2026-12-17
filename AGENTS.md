@@ -80,7 +80,7 @@ The step-by-step user flow (setup, deploy, staff, theme, printer) lives in
 npm install                 # once
 npm run dev                 # preview in a browser with demo data (http://localhost:5173)
 npm test                    # unit + backend tests
-npm run cf:migration        # print the full D1 schema generated from tgcloud/schema.js
+npm run -s cf:migration     # print the full D1 schema generated from tgcloud/schema.js (-s: no npm banner)
 
 # Telegram Serverless
 npm run deploy:telegram     # build the Mini App and upload everything (tgcloud push)
