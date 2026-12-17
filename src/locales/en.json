@@ -4,7 +4,6 @@
   "common.save": "Save",
   "common.saved": "Saved",
   "common.remove": "Remove",
-
   "nav.menu": "Menu",
   "nav.back": "Back",
   "nav.cashier": "Cashier",
@@ -15,20 +14,16 @@
   "nav.printer": "Printer",
   "nav.account": "Account",
   "nav.help": "Help",
-
   "role.owner": "Owner",
   "role.admin": "Admin",
   "role.cashier": "Cashier",
-
   "welcome.title": "Welcome! Let's set up your store",
   "welcome.subtitle": "You are the owner. You can change these details later.",
   "welcome.start": "Start selling",
-
   "noAccess.title": "No access yet",
   "noAccess.body": "Ask the store owner to send you an invite link, then open it.",
   "noAccess.yourId": "Your Telegram ID: {id}",
   "noAccess.notReady": "The owner has not finished setting up the store yet. Please try again later.",
-
   "cashier.allProducts": "All Products",
   "cashier.category": "Category",
   "cashier.search": "Search",
@@ -37,7 +32,6 @@
   "cashier.add": "Add {name}",
   "cashier.noProducts": "No products yet.",
   "cashier.noMatch": "No products match.",
-
   "product.soldOut": "Sold out",
   "product.stockLeft": "Stock: {n}",
   "product.details": "Product details",
@@ -56,20 +50,17 @@
   "product.initialStock": "Starting stock",
   "product.delete": "Delete product",
   "product.deleteConfirm": "Delete \"{name}\"? Old receipts are kept.",
-
   "products.title": "Products",
   "products.add": "Add new product",
   "products.edit": "Edit product",
   "products.search": "Search product name",
   "products.noCategory": "No category",
-
   "categories.new": "New category",
   "categories.rename": "Rename category",
   "categories.placeholder": "e.g. Drinks",
   "categories.add": "Add category",
   "categories.empty": "No categories yet.",
   "categories.deleteConfirm": "Delete category \"{name}\"? Its products stay.",
-
   "stock.title": "Stock",
   "stock.add": "Goods in",
   "stock.remove": "Goods out",
@@ -83,7 +74,6 @@
   "stock.type.purchase": "Goods in",
   "stock.type.adjustment": "Correction",
   "stock.type.return": "Returned",
-
   "cart.title": "Order details",
   "cart.items": "{n} items",
   "cart.total": "Total",
@@ -97,7 +87,6 @@
   "cart.clear": "Delete order",
   "cart.clearConfirm": "Remove all items from this order?",
   "cart.pay": "Pay",
-
   "payment.title": "Payment",
   "payment.totalBill": "Total bill:",
   "payment.cash": "Cash",
@@ -113,24 +102,20 @@
   "payment.reference": "Reference number (optional)",
   "payment.referenceHint": "For example the last digits of the transfer.",
   "payment.confirmPaid": "Paid {amount}",
-
   "success.title": "Payment successful!",
   "success.note": "Don't forget to smile at your customer :)",
   "success.method": "Payment",
   "success.next": "NEXT ORDER",
-
   "receipt.print": "Print receipt",
   "receipt.sendToChat": "Send receipt to chat",
   "receipt.printed": "Receipt printed",
   "receipt.opened": "Opening the print page in Chrome…",
   "receipt.sent": "Receipt sent to your Telegram chat",
-
   "history.title": "History",
   "history.filter": "Filter by date",
   "history.empty": "No sales yet.",
   "history.paid": "Paid",
   "history.loadMore": "Show more",
-
   "report.title": "Report",
   "report.date": "Date",
   "report.summary": "Summary",
@@ -145,7 +130,6 @@
   "report.noSales": "No sales on this day.",
   "report.sold": "{n} sold",
   "report.salesCount": "{n} sales",
-
   "manage.products": "Products",
   "manage.productList": "Product list",
   "manage.categories": "Categories",
@@ -154,7 +138,6 @@
   "manage.printerReceipt": "Printer & receipt",
   "manage.storeSettings": "Store settings",
   "manage.team": "Team",
-
   "staff.invite": "Invite staff",
   "staff.inviteHint": "Create a link and send it to your staff in Telegram. Each link works once, for 24 hours.",
   "staff.linkReady": "Invite link for a new {role}:",
@@ -171,7 +154,6 @@
   "staff.enable": "Turn on",
   "staff.disableConfirm": "Turn off access for {name}?",
   "staff.roleConfirm": "Change {name} to {role}?",
-
   "printer.method": "Send receipts by",
   "printer.methodPrinter": "Bluetooth printer",
   "printer.methodChat": "Telegram chat",
@@ -188,23 +170,17 @@
   "printer.customUuid": "Printer service UUID",
   "printer.customUuidHint": "Only if your printer is not found. Ask the seller for the BLE service UUID.",
   "printer.noCharacteristic": "This printer did not accept data. Check that it is a BLE printer, or set its service UUID under Advanced.",
-
   "print.invalid": "This print link is broken. Go back to Telegram and try again.",
   "print.connectAndPrint": "Connect printer & print",
   "print.useChrome": "Open this page in Google Chrome to print over Bluetooth.",
   "print.backToTelegram": "When done, go back to Telegram.",
-
   "store.name": "Store name",
   "store.namePlaceholder": "e.g. Warung Bu Sri",
   "store.address": "Address",
   "store.phone": "Phone",
-  "store.advanced": "Advanced",
-  "store.timezoneHint": "Set automatically from this phone. Change it only if the store is in another time zone than this phone.",
-  "store.timezone": "Time zone",
   "store.receiptFooter": "Receipt footer",
   "store.receiptFooterPlaceholder": "e.g. Thank you, come again!",
   "store.logo": "Choose logo",
-
   "home.bannerText": "Add the cashier app to your home screen to open it in one tap.",
   "home.add": "Add to home screen",
   "home.added": "On your home screen ✓",
@@ -217,7 +193,6 @@
   "notify.lowStockHint": "Tell me when a product drops to this amount. 0 = off.",
   "notify.backup": "Daily backup file of the store data",
   "account.language": "Language",
-
   "error.generic": "Something went wrong. Please try again.",
   "error.NOT_MEMBER": "You are not part of this store. Ask the owner for an invite link.",
   "error.FORBIDDEN": "Your role is not allowed to do this.",

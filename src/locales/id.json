@@ -4,7 +4,6 @@
   "common.save": "Simpan",
   "common.saved": "Tersimpan",
   "common.remove": "Hapus",
-
   "nav.menu": "Menu",
   "nav.back": "Kembali",
   "nav.cashier": "Kasir",
@@ -15,20 +14,16 @@
   "nav.printer": "Printer",
   "nav.account": "Akun",
   "nav.help": "Bantuan",
-
   "role.owner": "Pemilik",
   "role.admin": "Admin",
   "role.cashier": "Kasir",
-
   "welcome.title": "Selamat datang! Yuk siapkan toko Anda",
   "welcome.subtitle": "Anda adalah pemilik. Data ini bisa diubah nanti.",
   "welcome.start": "Mulai jualan",
-
   "noAccess.title": "Belum punya akses",
   "noAccess.body": "Minta pemilik toko mengirim link undangan, lalu buka link itu.",
   "noAccess.yourId": "ID Telegram Anda: {id}",
   "noAccess.notReady": "Pemilik belum selesai menyiapkan toko. Coba lagi nanti.",
-
   "cashier.allProducts": "Semua Produk",
   "cashier.category": "Kategori",
   "cashier.search": "Cari",
@@ -37,7 +32,6 @@
   "cashier.add": "Tambah {name}",
   "cashier.noProducts": "Belum ada produk.",
   "cashier.noMatch": "Tidak ada produk yang cocok.",
-
   "product.soldOut": "Habis",
   "product.stockLeft": "Stok: {n}",
   "product.details": "Detail produk",
@@ -56,20 +50,17 @@
   "product.initialStock": "Stok awal",
   "product.delete": "Hapus produk",
   "product.deleteConfirm": "Hapus \"{name}\"? Struk lama tetap tersimpan.",
-
   "products.title": "Produk",
   "products.add": "Tambah produk baru",
   "products.edit": "Ubah produk",
   "products.search": "Cari nama produk",
   "products.noCategory": "Tanpa kategori",
-
   "categories.new": "Kategori baru",
   "categories.rename": "Ganti nama kategori",
   "categories.placeholder": "mis. Minuman",
   "categories.add": "Tambah kategori",
   "categories.empty": "Belum ada kategori.",
   "categories.deleteConfirm": "Hapus kategori \"{name}\"? Produknya tetap ada.",
-
   "stock.title": "Stok",
   "stock.add": "Barang masuk",
   "stock.remove": "Barang keluar",
@@ -83,7 +74,6 @@
   "stock.type.purchase": "Barang masuk",
   "stock.type.adjustment": "Koreksi",
   "stock.type.return": "Dikembalikan",
-
   "cart.title": "Detail pesanan",
   "cart.items": "{n} barang",
   "cart.total": "Total",
@@ -97,7 +87,6 @@
   "cart.clear": "Hapus pesanan",
   "cart.clearConfirm": "Hapus semua barang dari pesanan ini?",
   "cart.pay": "Bayar",
-
   "payment.title": "Pembayaran",
   "payment.totalBill": "Total tagihan:",
   "payment.cash": "Tunai",
@@ -113,24 +102,20 @@
   "payment.reference": "Nomor referensi (opsional)",
   "payment.referenceHint": "Misalnya beberapa angka terakhir bukti transfer.",
   "payment.confirmPaid": "Sudah dibayar {amount}",
-
   "success.title": "Pembayaran berhasil!",
   "success.note": "Jangan lupa senyum ke pelanggan :)",
   "success.method": "Pembayaran",
   "success.next": "PESANAN BERIKUTNYA",
-
   "receipt.print": "Cetak struk",
   "receipt.sendToChat": "Kirim struk ke chat",
   "receipt.printed": "Struk sudah dicetak",
   "receipt.opened": "Membuka halaman cetak di Chrome…",
   "receipt.sent": "Struk terkirim ke chat Telegram Anda",
-
   "history.title": "Riwayat",
   "history.filter": "Saring tanggal",
   "history.empty": "Belum ada penjualan.",
   "history.paid": "Lunas",
   "history.loadMore": "Tampilkan lagi",
-
   "report.title": "Laporan",
   "report.date": "Tanggal",
   "report.summary": "Ringkasan",
@@ -145,7 +130,6 @@
   "report.noSales": "Belum ada penjualan di hari ini.",
   "report.sold": "{n} terjual",
   "report.salesCount": "{n} transaksi",
-
   "manage.products": "Produk",
   "manage.productList": "Daftar produk",
   "manage.categories": "Kategori",
@@ -154,7 +138,6 @@
   "manage.printerReceipt": "Printer & struk",
   "manage.storeSettings": "Pengaturan toko",
   "manage.team": "Tim",
-
   "staff.invite": "Undang karyawan",
   "staff.inviteHint": "Buat link lalu kirim ke karyawan lewat Telegram. Tiap link hanya bisa dipakai sekali, berlaku 24 jam.",
   "staff.linkReady": "Link undangan untuk {role} baru:",
@@ -171,7 +154,6 @@
   "staff.enable": "Aktifkan",
   "staff.disableConfirm": "Matikan akses {name}?",
   "staff.roleConfirm": "Ubah {name} menjadi {role}?",
-
   "printer.method": "Kirim struk lewat",
   "printer.methodPrinter": "Printer Bluetooth",
   "printer.methodChat": "Chat Telegram",
@@ -188,23 +170,17 @@
   "printer.customUuid": "UUID layanan printer",
   "printer.customUuidHint": "Hanya jika printer tidak ditemukan. Tanyakan UUID layanan BLE ke penjual printer.",
   "printer.noCharacteristic": "Printer ini tidak menerima data. Pastikan printer BLE, atau isi UUID layanannya di bagian Lanjutan.",
-
   "print.invalid": "Link cetak ini rusak. Kembali ke Telegram dan coba lagi.",
   "print.connectAndPrint": "Sambungkan printer & cetak",
   "print.useChrome": "Buka halaman ini di Google Chrome untuk mencetak lewat Bluetooth.",
   "print.backToTelegram": "Setelah selesai, kembali ke Telegram.",
-
   "store.name": "Nama toko",
   "store.namePlaceholder": "mis. Warung Bu Sri",
   "store.address": "Alamat",
   "store.phone": "Telepon",
-  "store.advanced": "Lanjutan",
-  "store.timezoneHint": "Diatur otomatis dari jam HP ini. Ubah hanya jika toko berada di zona waktu yang berbeda dengan HP ini.",
-  "store.timezone": "Zona waktu",
   "store.receiptFooter": "Tulisan di bawah struk",
   "store.receiptFooterPlaceholder": "mis. Terima kasih, datang lagi ya!",
   "store.logo": "Pilih logo",
-
   "home.bannerText": "Tambahkan aplikasi kasir ke layar utama HP supaya bisa dibuka sekali ketuk.",
   "home.add": "Tambah ke layar utama",
   "home.added": "Sudah ada di layar utama ✓",
@@ -217,7 +193,6 @@
   "notify.lowStockHint": "Beri tahu saat stok produk turun ke angka ini. 0 = mati.",
   "notify.backup": "File backup harian data toko",
   "account.language": "Bahasa",
-
   "error.generic": "Ada yang salah. Silakan coba lagi.",
   "error.NOT_MEMBER": "Anda belum terdaftar di toko ini. Minta link undangan ke pemilik.",
   "error.FORBIDDEN": "Peran Anda tidak boleh melakukan ini.",

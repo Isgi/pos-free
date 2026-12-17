@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { can, invitableRoles, ROLES } from '../tgcloud/lib/permissions.js';
 import { computeTotals, formatMoney, changeDue } from '../tgcloud/lib/money.js';
-import { dayRange, localDate, localDateTime, previousDays, deviceTzOffset, zoneLabel } from '../tgcloud/lib/time.js';
+import { dayRange, localDate, localDateTime, previousDays, deviceTzOffset } from '../tgcloud/lib/time.js';
 import { receiptLines, receiptText } from '../tgcloud/lib/receipt.js';
 
 describe('permissions', () => {
@@ -58,11 +58,10 @@ describe('time', () => {
 });
 
 describe('time zone detection', () => {
-  it('reads the phone offset and names Indonesian zones', () => {
+  it('reads the phone offset', () => {
     expect(deviceTzOffset({ getTimezoneOffset: () => -420 })).toBe(420);
     expect(deviceTzOffset({ getTimezoneOffset: () => -480 })).toBe(480);
     expect(deviceTzOffset({ getTimezoneOffset: () => 900 })).toBe(-720); // clamped
-    expect([420, 480, 540, 330, -300, 0].map(zoneLabel)).toEqual(['WIB', 'WITA', 'WIT', 'UTC+5:30', 'UTC-5', 'UTC+0']);
   });
 });
 

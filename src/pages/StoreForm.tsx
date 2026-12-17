@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Choice, Field } from '@/components/Field'
+import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
 import { resizeImage } from '@/lib/image'
-import { deviceTzOffset, zoneLabel } from '../../tgcloud/lib/time.js'
+import { deviceTzOffset } from '../../tgcloud/lib/time.js'
 import { requestWriteAccess } from '@/lib/telegram'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -17,7 +17,7 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
   const { showError, toast } = useApp()
   const [f, setF] = useState({
     name: store?.name ?? '', address: store?.address ?? '', phone: store?.phone ?? '',
-    // New store: take the time zone from this phone; it can be changed under Advanced.
+    // New store: take the time zone from this phone (fixed afterwards; see docs/spec/DEBUGGING.md).
     tzOffset: store?.tzOffset ?? deviceTzOffset(), receiptFooter: store?.receiptFooter ?? '',
     reportHour: store ? store.reportHour : 21, lowStockAt: store?.lowStockAt ?? 5,
     backupEnabled: store ? !!store.backupEnabled : true,
@@ -72,14 +72,6 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
         <Label htmlFor="backup" className="text-base font-normal">{t('notify.backup')}</Label>
         <Switch id="backup" checked={f.backupEnabled} disabled={f.reportHour === null} onCheckedChange={(v) => set({ backupEnabled: v })} />
       </div>
-      <details className="mb-6 text-sm">
-        <summary className="cursor-pointer">{t('store.advanced')} · {t('store.timezone')}: {zoneLabel(f.tzOffset)}</summary>
-        <p className="mt-3 mb-2 text-xs text-muted-foreground">{t('store.timezoneHint')}</p>
-        <Choice value={String(f.tzOffset)} onChange={(v) => set({ tzOffset: Number(v) })} options={[
-          ...[420, 480, 540].map((o) => ({ value: String(o), label: zoneLabel(o) })),
-          ...([420, 480, 540].includes(f.tzOffset) ? [] : [{ value: String(f.tzOffset), label: zoneLabel(f.tzOffset) }]),
-        ]} />
-      </details>
       <Button size="xl" disabled={busy || !f.name.trim()} onClick={save}>{submitLabel}</Button>
     </>
   )
