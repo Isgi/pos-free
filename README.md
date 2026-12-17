@@ -95,13 +95,13 @@ checks the caller's role on the server (`tgcloud/lib/auth.js`, `tgcloud/lib/perm
 Prices and totals are always recalculated on the server. Checkout is idempotent (a retried request
 never sells twice) and rolls stock back if it fails half-way.
 
-Contributor and AI-agent rules: [AGENTS.md](AGENTS.md).
+Contributor and AI-agent rules: [AGENTS.md](AGENTS.md). Technical specification: [docs/spec](docs/spec/README.md).
 
 ## Notes
 
 - Payments are **recorded**, not processed — the app does not move money.
 - One store per bot. Data lives in the platform's database; switching platforms doesn't move it.
-- At most 25 different products per sale (keeps Cloudflare Free's 50 queries per request).
+- At most 40 different products per sale (stays within Cloudflare D1 Free limits).
 - Bluetooth printing needs Web Bluetooth (Chrome on Android). iOS does not support it.
 
 ## License

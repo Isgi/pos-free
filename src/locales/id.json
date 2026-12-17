@@ -162,6 +162,7 @@
   "staff.copy": "Salin",
   "staff.copied": "Link disalin",
   "staff.shareText": "Gabung ke {store} di aplikasi kasir kami:",
+  "staff.copyFailed": "Tidak bisa menyalin di sini. Pakai tombol Kirim.",
   "staff.members": "Anggota tim",
   "staff.inactive": "akses mati",
   "staff.makeAdmin": "Jadikan admin",
@@ -217,6 +218,11 @@
   "error.CHAT_NOT_ALLOWED": "Izinkan bot mengirim pesan (buka chat bot lalu tekan Start), lalu coba lagi.",
   "error.TOO_MANY_LINES": "Satu penjualan maksimal {max} jenis produk. Pecah menjadi dua penjualan.",
   "error.NETWORK": "Tidak ada koneksi internet. Periksa koneksi lalu coba lagi.",
+  "error.INVALID_INPUT": "Periksa lagi isian ({field}) lalu coba lagi.",
+  "error.NOT_FOUND": "Data ini sudah tidak ada. Kembali lalu muat ulang.",
+  "error.NO_USER": "Buka aplikasi ini dari Telegram.",
+  "error.PRICE_CHANGED": "Harga berubah saat transaksi. Cek keranjang lalu bayar lagi.",
+  "error.TOO_LARGE": "Foto terlalu besar. Pilih foto lain.",
   "error.UNSUPPORTED": "Perbarui aplikasi Telegram ke versi terbaru.",
   "error.UNAUTHORIZED": "Buka aplikasi ini dari Telegram."
 }

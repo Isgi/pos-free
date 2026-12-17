@@ -12,7 +12,8 @@ import type { SaleSummary } from '@/lib/types'
 
 // Design: 18-history.png, 17-history-filter.png
 export default function History() {
-  const { me, go, money, dateTime } = useApp()
+  const { me, go, money, dateTime, showError } = useApp()
+  const [busy, setBusy] = useState(false)
   const tz = me.store?.tzOffset ?? 420
   const [date, setDate] = useState('')
   const [more, setMore] = useState<SaleSummary[]>([])
@@ -25,9 +26,17 @@ export default function History() {
 
   const sales = [...(data ?? []), ...more]
   const loadMore = async () => {
-    const next = await api.listSales({ ...(range ? { from: range[0], to: range[1] } : {}), before: sales[sales.length - 1].id })
-    setMore((m) => [...m, ...next])
-    if (next.length < 30) setDone(true)
+    if (busy) return
+    setBusy(true)
+    try {
+      const next = await api.listSales({ ...(range ? { from: range[0], to: range[1] } : {}), before: sales[sales.length - 1].id })
+      setMore((m) => [...m, ...next])
+      if (next.length < 30) setDone(true)
+    } catch (e) {
+      showError(e)
+    } finally {
+      setBusy(false)
+    }
   }
   const groups = new Map<string, SaleSummary[]>()
   for (const s of sales) {
@@ -65,7 +74,7 @@ export default function History() {
                 </div>
               </section>
             ))}
-            {!done && sales.length >= 30 && <Button variant="brandOutline" className="w-full" onClick={loadMore}>{t('history.loadMore')}</Button>}
+            {!done && sales.length >= 30 && <Button variant="brandOutline" className="w-full" disabled={busy} onClick={loadMore}>{t('history.loadMore')}</Button>}
           </>
         )}
       </Page>

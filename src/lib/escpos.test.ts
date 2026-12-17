@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { receiptLines } from '../../tgcloud/lib/receipt.js'
 import { chunk, encodeReceipt, INIT, CUT, toAscii } from './escpos'
-import { addProduct, cartTotals, emptyCart, itemCount, overStock, setDiscount, setQuantity } from './cart'
+import { addProduct, cartTotals, emptyCart, itemCount, overStock, setDiscount, setQuantity, syncCart } from './cart'
 import { translate } from './i18n'
 import en from '../locales/en.json'
 import id from '../locales/id.json'
@@ -53,6 +53,9 @@ describe('cart', () => {
     expect(itemCount(c)).toBe(4)
     expect(cartTotals(c).total).toBe(7000)
     expect(overStock(c).map((l) => l.productId)).toEqual([2])
+    const synced = syncCart(c, [{ ...p(1, 1500), stock: 1 }])
+    expect(synced.lines).toEqual([{ productId: 1, name: 'P1', unitPrice: 1500, quantity: 2, stock: 1 }])
+    expect(syncCart(synced, [{ ...p(1, 1500), stock: 1 }])).toBe(synced) // unchanged → same object
     c = setDiscount(setQuantity(c, 2, 0), 500)
     expect(cartTotals(c)).toMatchObject({ subtotal: 2000, discount: 500, total: 1500 })
   })

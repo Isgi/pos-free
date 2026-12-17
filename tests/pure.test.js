@@ -53,6 +53,7 @@ describe('time', () => {
     expect(localDate(start - 1, 420)).toBe('2026-12-16');
     expect(localDateTime(start, 420)).toBe('2026-12-17 00:00');
     expect(previousDays('2026-03-02', 3)).toEqual(['2026-02-28', '2026-03-01', '2026-03-02']);
+    for (const bad of ['2026-13-01', '2026-02-31', '17-12-2026', '']) expect(() => dayRange(bad, 420), bad).toThrow(/real date/);
   });
 });
 

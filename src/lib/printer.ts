@@ -104,16 +104,18 @@ export async function printLines(lines: ReceiptLine[], settings: PrinterSettings
 }
 
 // The /print page receives the lines in the URL hash (never sent to any server).
-export function printPageUrl(lines: ReceiptLine[]) {
-  const json = JSON.stringify(lines)
+// Chrome has its own storage, so the printer UUID setting travels along.
+export function printPageUrl(lines: ReceiptLine[], customService = loadPrinterSettings().customService) {
+  const json = JSON.stringify({ lines, customService })
   const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)))
   return `${location.origin}/print#${b64}`
 }
-export function linesFromHash(hash: string): ReceiptLine[] | null {
+export function printJobFromHash(hash: string): { lines: ReceiptLine[]; customService: string } | null {
   try {
     const bytes = Uint8Array.from(atob(hash.replace(/^#/, '')), (c) => c.charCodeAt(0))
-    const lines = JSON.parse(new TextDecoder().decode(bytes))
-    return Array.isArray(lines) ? lines : null
+    const job = JSON.parse(new TextDecoder().decode(bytes))
+    if (!Array.isArray(job?.lines)) return null
+    return { lines: job.lines, customService: typeof job.customService === 'string' ? job.customService : '' }
   } catch {
     return null
   }

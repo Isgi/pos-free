@@ -17,7 +17,14 @@ if (put.status !== 0) process.exit(put.status ?? 1);
 
 // A new secret takes a few seconds to reach the Worker.
 for (let attempt = 1; attempt <= 10; attempt++) {
-  const res = await fetch(`${url}/telegram/setup`, { method: 'POST', headers: { 'X-Setup-Secret': secret } });
+  let res;
+  try {
+    res = await fetch(`${url}/telegram/setup`, { method: 'POST', headers: { 'X-Setup-Secret': secret } });
+  } catch (e) {
+    console.warn(`Can't reach ${url} yet (${e.cause?.code ?? e.message}), retrying…`);
+    await new Promise((r) => setTimeout(r, 3000));
+    continue;
+  }
   if (res.ok) {
     const body = await res.json();
     console.log(`Connected @${body.bot}. Mini App URL: ${body.miniAppUrl}`);
@@ -29,5 +36,5 @@ for (let attempt = 1; attempt <= 10; attempt++) {
   }
   await new Promise((r) => setTimeout(r, 3000));
 }
-console.error('The Worker did not accept the new secret in time. Run this script again.');
+console.error('Could not connect the bot. Until this script succeeds, the bot does not answer messages. Check the address and run it again.');
 process.exit(1);

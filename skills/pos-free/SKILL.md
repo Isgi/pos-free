@@ -179,7 +179,8 @@ Moving Cloudflare → Telegram: `npx tgcloud push` points the bot's webhook at S
 
 ## Problems
 
-Read `docs/guide/10-troubleshooting.md`. Checks:
+Read `docs/guide/10-troubleshooting.md` (user view) and `docs/spec/DEBUGGING.md` (symptom → cause →
+fix, logs, data repair). Checks:
 - Telegram: `npx tgcloud status`, `npx tgcloud webhook`, `npx tgcloud run endpoints/ping '{}'`.
 - Cloudflare: `npx wrangler whoami`, `npx wrangler deployments list`, `npx wrangler tail` (live logs
   while the user taps), `npx wrangler d1 migrations list DB --remote`, `npx wrangler secret list`.
@@ -188,7 +189,8 @@ If `migrate --safe` skips a *warning* change, explain what it would delete and o
 
 ## Change a feature
 
-Read the project's `AGENTS.md` (rules) and `design/design-system.md` (look) first. Key rules:
+Read the project's `AGENTS.md` (rules), `docs/spec/` (architecture, endpoints, tables, screens) and
+`design/design-system.md` (look) first; finish with `docs/spec/CHANGE-CHECKLIST.md`. Key rules:
 the back-end in `tgcloud/` must keep running on **both** platforms (only `sdk` features the
 Cloudflare adapter supports); every endpoint uses `endpoint('<action>', …)` +
 `tgcloud/lib/permissions.js` and is registered in `cloudflare/endpoints.js`; never trust prices or
@@ -202,5 +204,5 @@ before large edits.
 - Data lives in the platform's database (Telegram Serverless or Cloudflare D1), not on the computer.
 - Payments (cash/transfer/QRIS) are **recorded**, not processed: the app doesn't move money.
 - One store per bot. For a second store, create a second bot and folder.
-- At most 25 different products per sale. No offline mode.
+- At most 40 different products per sale. No offline mode.
 - Cloudflare Free: 100,000 requests/day, 500 MB database, 5 cron jobs per account (app uses 1).

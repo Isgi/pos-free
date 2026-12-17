@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { api } from './api'
+import { cartStore, syncCart } from './cart'
 import { ensureImages } from './productImages'
 import type { Catalog } from './types'
 
@@ -28,6 +29,7 @@ function set(c: Catalog) {
   fetchedAt = Date.now()
   try { globalThis.localStorage?.setItem(KEY, JSON.stringify(c)) } catch { /* storage full: memory cache still works */ }
   listeners.forEach((l) => l())
+  cartStore.set(syncCart(cartStore.get(), c.products)) // the cart always shows today's prices
   void ensureImages(c.products)
 }
 

@@ -68,15 +68,17 @@ export default function PrinterSettings() {
               <Button size="xl" variant="brandOutline" onClick={() => handle(async () => setName(await connectPrinter(s)))}><Bluetooth /> {t('printer.connect')}</Button>
               <Button size="xl" onClick={() => handle(async () => { await printLines(lines, s); setName(connectedPrinterName()); toast(t('receipt.printed')) })}><Printer /> {t('printer.test')}</Button>
             </div>
-            <details className="mt-6 text-sm">
+          </>
+        )}
+        {path === 'chrome' && <Button size="xl" onClick={() => openLink(printPageUrl(lines, s.customService))}><Printer /> {t('printer.test')}</Button>}
+        {path !== 'chat' && (
+          <details className="mt-6 text-sm">
               <summary className="cursor-pointer">{t('printer.advanced')}</summary>
               <div className="mt-3">
                 <Field label={t('printer.customUuid')} hint={t('printer.customUuidHint')} value={s.customService} onChange={(e) => update({ customService: e.target.value })} placeholder="0000xxxx-0000-1000-8000-00805f9b34fb" />
               </div>
-            </details>
-          </>
+          </details>
         )}
-        {path === 'chrome' && <Button size="xl" onClick={() => openLink(printPageUrl(lines))}><Printer /> {t('printer.test')}</Button>}
       </Page>
     </>
   )

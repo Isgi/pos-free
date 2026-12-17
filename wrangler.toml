@@ -1,4 +1,4 @@
-# Cloudflare deploy (Workers + D1, optional R2). Guide: docs/guide/cloudflare.md
+# Cloudflare deploy (Workers + D1, optional R2). Guide: docs/guide/05-deploy-cloudflare.md
 # One Worker serves the Mini App (dist/) and the API at https://<name>.<your-subdomain>.workers.dev
 name = "pos-free"
 main = "cloudflare/worker.js"

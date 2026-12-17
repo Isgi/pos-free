@@ -2,17 +2,18 @@ import { Bluetooth } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { t } from '@/lib/i18n'
-import { bleAvailable, linesFromHash, loadPrinterSettings, printLines } from '@/lib/printer'
+import { bleAvailable, loadPrinterSettings, printJobFromHash, printLines } from '@/lib/printer'
 
 // Opened in Chrome (outside Telegram) when Telegram's WebView has no Bluetooth.
 // The receipt travels in the URL #hash, which browsers never send to a server.
 export default function PrintPage() {
-  const lines = linesFromHash(location.hash)
+  const job = printJobFromHash(location.hash)
+  const lines = job?.lines ?? null
   const [status, setStatus] = useState<string | null>(null)
 
   async function print() {
     try {
-      await printLines(lines!, loadPrinterSettings())
+      await printLines(lines!, { ...loadPrinterSettings(), customService: job!.customService || loadPrinterSettings().customService })
       setStatus(t('receipt.printed'))
     } catch (e) {
       if (e instanceof Error && e.name === 'NotFoundError') return

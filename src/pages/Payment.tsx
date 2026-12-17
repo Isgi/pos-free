@@ -5,7 +5,7 @@ import { Field } from '@/components/Field'
 import { Keypad } from '@/components/Keypad'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { api } from '@/lib/api'
+import { api, ApiError, needsNewSaleKey } from '@/lib/api'
 import { useApp } from '@/lib/app'
 import { refreshCatalog } from '@/lib/catalog'
 import { cartStore, cartTotals, emptyCart, useCart } from '@/lib/cart'
@@ -17,7 +17,7 @@ const newKey = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`)
 
 // Design: 10-payment-cash.png / 11-payment-non-cash.png
 export default function Payment() {
-  const { money, replace, showError } = useApp()
+  const { money, replace, back, showError } = useApp()
   const cart = useCart()
   const total = cartTotals(cart).total
   // Same key for every retry of this payment, so a double tap can't sell twice.
@@ -34,6 +34,7 @@ export default function Payment() {
         clientKey,
         items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
         discount: cart.discount,
+        expectedTotal: total,
         payment: { method: m, amount, reference: reference.trim() || undefined },
       })
       haptic('success')
@@ -43,8 +44,11 @@ export default function Payment() {
     } catch (e) {
       haptic('error')
       showError(e)
-      // A refused sale is final; the next attempt is a new sale.
-      setClientKey(newKey())
+      if (needsNewSaleKey(e)) setClientKey(newKey())
+      if (e instanceof ApiError && (e.code === 'OUT_OF_STOCK' || e.code === 'PRICE_CHANGED' || e.code === 'PRODUCT_UNAVAILABLE')) {
+        await refreshCatalog(true).catch(() => {})
+        back() // show the updated cart
+      }
     } finally {
       setBusy(false)
     }

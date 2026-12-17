@@ -43,7 +43,15 @@ export default function Staff() {
             <p className="my-2 rounded-sm bg-field p-2 text-xs break-all">{invite.link}</p>
             <div className="flex gap-2">
               <Button className="h-10 flex-1" onClick={() => shareLink(invite.link, t('staff.shareText', { store: me.store?.name ?? '' }))}><Send /> {t('staff.share')}</Button>
-              <Button variant="brandOutline" className="h-10 flex-1" onClick={async () => { await navigator.clipboard?.writeText(invite.link); toast(t('staff.copied')) }}><Copy /> {t('staff.copy')}</Button>
+              <Button variant="brandOutline" className="h-10 flex-1" onClick={async () => {
+                try {
+                  if (!navigator.clipboard) throw new Error('no clipboard')
+                  await navigator.clipboard.writeText(invite.link)
+                  toast(t('staff.copied'))
+                } catch {
+                  toast(t('staff.copyFailed'), 'error')
+                }
+              }}><Copy /> {t('staff.copy')}</Button>
             </div>
           </Card>
         )}

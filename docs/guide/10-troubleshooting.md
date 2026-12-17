@@ -5,10 +5,10 @@
 | `node: command not found` | Install Node.js ([step 1](01-prerequisites.md)), then reopen the terminal |
 | `npx tgcloud login` says the token is invalid | Copy the **access token** again from BotFather → Serverless → CLI Access (it starts with `app`, not the bot token) |
 | No **Serverless** in BotFather | Telegram hasn't approved it for your bot yet. Use [Cloudflare](05-deploy-cloudflare.md) |
-| Cloudflare: "Open this app from Telegram" or nothing loads | The bot token is missing or wrong. Run `npx wrangler secret put BOT_TOKEN` again with the right token, then ask your assistant to run `npm run cf:telegram` |
+| Cloudflare: "Open this app from Telegram" or nothing loads | The bot token is missing or wrong. Run `npx wrangler secret put BOT_TOKEN` again with the right token, then ask your assistant to run `npm run cf:telegram -- <your address>` |
 | Cloudflare: the bot doesn't answer messages | Ask your assistant to run `npm run cf:telegram -- <your address>` again |
 | The bot doesn't show an **Open** button | Set the Mini App URL in BotFather ([step 6](06-open-app.md)) |
-| "No access yet" when *you* open it | Someone else opened the app first and became owner. Note the **Telegram ID** shown on that screen and ask your AI assistant to make you the owner (it runs `npx tgcloud run tasks/setOwner '{ userId: <your id> }'`) |
+| "No access yet" when *you* open it | Someone else opened the app first and became owner. Note the **Telegram ID** shown on that screen and ask your AI assistant to make you the owner (Telegram: `npx tgcloud run tasks/setOwner '{ userId: <your id> }'`; Cloudflare: a one-time database change, see the skill's *Staff* section) |
 | A staff member sees "invite link already used or expired" | Make a new invite link |
 | "Allow the bot to send you messages" | Open the bot chat, press **Start**, try again |
 | Changes don't appear in Telegram | Deploy again (`npm run deploy:telegram` or `npm run deploy:cloudflare`), then close and reopen the Mini App |

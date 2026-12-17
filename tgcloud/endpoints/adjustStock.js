@@ -15,7 +15,8 @@ export default endpoint('stock.adjust', async (input, { user }) => {
   const product = await db.get(sql`SELECT stock, track_stock AS trackStock FROM products WHERE id = ${productId} AND is_active = 1`);
   if (!product) throw fail('NOT_FOUND', 'Product not found');
 
-  const delta = mode === 'add' ? quantity : mode === 'remove' ? -quantity : quantity - product.stock;
+  const raw = mode === 'add' ? quantity : mode === 'remove' ? -quantity : quantity - product.stock;
+  const delta = Math.round(raw * 1000) / 1000;
   if (delta === 0) return { productId, stock: product.stock };
   const type = mode === 'add' ? 'purchase' : 'adjustment';
   const stock = await changeStock({ productId, delta, type, userId: user.id, note });

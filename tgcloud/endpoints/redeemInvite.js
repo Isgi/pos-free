@@ -6,6 +6,8 @@ import { now } from '../lib/util.js';
 // Joins the store with an invite token (from the link's start_param "inv_<token>").
 export default endpoint(null, async (input, { user, member }, ctx) => {
   if (member?.status === 'active') return member; // already in: never downgrade
+  // Turned off by the owner: only the owner can turn them on again (Staff screen).
+  if (member) throw fail('FORBIDDEN', 'Your access was turned off. Ask the owner to turn it on.');
   const param = typeof input.token === 'string' ? input.token : ctx?.initData?.start_param;
   const token = typeof param === 'string' ? param.replace(/^inv_/, '') : '';
   if (!/^[A-Za-z0-9_-]{10,64}$/.test(token)) throw fail('INVITE_INVALID', 'This invite link is not valid');
@@ -14,6 +16,7 @@ export default endpoint(null, async (input, { user, member }, ctx) => {
   const used = await db.run(sql`
     UPDATE invites SET used_by = ${user.id}, used_at = ${now()}
     WHERE token = ${token} AND used_by IS NULL AND expires_at > ${now()}
+      AND created_by IN (SELECT user_id FROM members WHERE status = 'active' AND role IN ('owner', 'admin'))
     RETURNING role, created_by AS createdBy`);
   if (!used.rowsAffected) throw fail('INVITE_INVALID', 'This invite link was already used or has expired');
   const { role, createdBy } = used.rows[0];

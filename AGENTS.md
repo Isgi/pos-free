@@ -5,6 +5,9 @@ Orientation for AI coding assistants working on **pos-free**, a point-of-sale
 helping is usually **not a programmer**: explain what you do in plain words, and
 ask before anything hard to undo (deleting data, `migrate` warnings, `push --force`).
 
+**Technical specification** (architecture, every endpoint, tables, screens, debugging playbook,
+change checklist): [docs/spec/](docs/spec/README.md). Read it before changing or fixing code.
+
 The step-by-step user flow (setup, deploy, staff, theme, printer) lives in
 [skills/pos-free/SKILL.md](skills/pos-free/SKILL.md) and
 [docs/guide/](docs/guide/).

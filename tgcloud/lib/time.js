@@ -1,5 +1,6 @@
 // Local-day helpers using a fixed UTC offset in minutes (Indonesia has no DST).
 // Pure (no SDK import), shared with the Mini App.
+import { ValidationError } from './validate.js';
 
 const DAY = 86400;
 
@@ -14,10 +15,13 @@ export function localDateTime(unix, tzOffset) {
 }
 
 // [start, end) unix seconds of a local calendar day.
+// Throws ValidationError for anything that isn't a real calendar date (e.g. 2026-02-31).
 export function dayRange(dateStr, tzOffset) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) throw new Error('date must be YYYY-MM-DD');
-  const start = Date.parse(`${dateStr}T00:00:00Z`) / 1000 - tzOffset * 60;
-  if (!Number.isFinite(start)) throw new Error('date must be YYYY-MM-DD');
+  const midnightUtc = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? Date.parse(`${dateStr}T00:00:00Z`) / 1000 : NaN;
+  if (!Number.isFinite(midnightUtc) || localDate(midnightUtc, 0) !== dateStr) {
+    throw new ValidationError('date', 'date must be a real date (YYYY-MM-DD)');
+  }
+  const start = midnightUtc - tzOffset * 60;
   return [start, start + DAY];
 }
 

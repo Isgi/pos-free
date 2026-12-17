@@ -48,7 +48,7 @@ Ask your assistant: *"Turn on R2 for photos"*.
 
 ## Free limits
 
-100,000 requests per day (plenty for a shop), 500 MB database, up to 25 different products per
+100,000 requests per day (plenty for a shop), 500 MB database, up to 40 different products per
 sale, and 5 scheduled jobs per Cloudflare account (this app uses 1).
 
 Next: [Open the app and become the owner](06-open-app.md)

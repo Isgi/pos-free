@@ -1,3 +1,4 @@
+import { formatQty } from '../../tgcloud/lib/money.js'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { BottomBar, Empty, Header, Page } from '@/components/Layout'
 import { MoneyField } from '@/components/Field'
@@ -33,7 +34,7 @@ export default function Cart() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-base">{l.name}</p>
               <p className="text-xs text-muted-foreground">{money(l.unitPrice)}</p>
-              {l.stock !== null && l.quantity > l.stock && <p className="text-xs text-danger">{t('cart.onlyLeft', { n: l.stock })}</p>}
+              {l.stock !== null && l.quantity > l.stock && <p className="text-xs text-danger">{t('cart.onlyLeft', { n: formatQty(l.stock) })}</p>}
             </div>
             <div className="flex items-center gap-1">
               <button aria-label={t('cart.less')} className="rounded-md bg-field p-1.5" onClick={() => cartStore.set(setQuantity(cart, l.productId, l.quantity - 1))}><Minus className="size-4" /></button>

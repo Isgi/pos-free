@@ -16,11 +16,14 @@ export default function Categories() {
   const [name, setName] = useState('')
   const [editing, setEditing] = useState<number | null>(null)
 
+  const [busy, setBusy] = useState(false)
   async function save() {
+    if (busy) return
+    setBusy(true)
     try {
       await api.saveCategory({ id: editing ?? undefined, name })
       setName(''); setEditing(null); reload()
-    } catch (e) { showError(e) }
+    } catch (e) { showError(e) } finally { setBusy(false) }
   }
 
   return (
@@ -28,7 +31,7 @@ export default function Categories() {
       <Header title={t('manage.categories')} />
       <Page>
         <Field label={editing ? t('categories.rename') : t('categories.new')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('categories.placeholder')} />
-        <Button size="xl" disabled={!name.trim()} onClick={save}>{editing ? t('common.save') : t('categories.add')}</Button>
+        <Button size="xl" disabled={busy || !name.trim()} onClick={save}>{editing ? t('common.save') : t('categories.add')}</Button>
         <div className="mt-6">
           {!data ? <Loading /> : data.categories.length === 0 ? <Empty text={t('categories.empty')} /> : data.categories.map((c) => (
             <div key={c.id} className="flex items-center gap-3 border-b border-line py-3">

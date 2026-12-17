@@ -162,6 +162,7 @@
   "staff.copy": "Copy",
   "staff.copied": "Link copied",
   "staff.shareText": "Join {store} on our cashier app:",
+  "staff.copyFailed": "Couldn't copy here. Use Send instead.",
   "staff.members": "Team members",
   "staff.inactive": "access off",
   "staff.makeAdmin": "Make admin",
@@ -217,6 +218,11 @@
   "error.CHAT_NOT_ALLOWED": "Allow the bot to send you messages (open the bot chat and press Start), then try again.",
   "error.TOO_MANY_LINES": "A sale can have at most {max} different products. Split it into two sales.",
   "error.NETWORK": "No internet connection. Check the connection and try again.",
+  "error.INVALID_INPUT": "Please check the form ({field}) and try again.",
+  "error.NOT_FOUND": "This item no longer exists. Go back and refresh.",
+  "error.NO_USER": "Please open this app from Telegram.",
+  "error.PRICE_CHANGED": "Prices changed while you were selling. Check the cart and pay again.",
+  "error.TOO_LARGE": "This photo is too big. Choose another one.",
   "error.UNSUPPORTED": "Please update Telegram to the latest version.",
   "error.UNAUTHORIZED": "Please open this app from Telegram."
 }

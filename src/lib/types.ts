@@ -35,6 +35,7 @@ export interface CheckoutInput {
   items: { productId: number; quantity: number }[]
   discount?: number
   note?: string
+  expectedTotal?: number
   payment: { method: PaymentMethod; amount?: number; reference?: string }
 }
 export interface SaleItem { id: number; productId: number; productName: string; quantity: number; unitPrice: number; subtotal: number }

@@ -56,6 +56,17 @@ describe('worker', () => {
     expect((await apiCall('me', [])).status).toBe(400);
   });
 
+  it('never uploads to R2 for callers who may not save the photo, or for big photos', async () => {
+    env.IMAGES = new FakeR2();
+    const img = 'data:image/jpeg;base64,' + btoa('x'.repeat(100));
+    await apiCall('me', {}); // 100 = owner
+    expect((await apiCall('saveProduct', { name: 'A', price: 1, image: img }, 555)).body.parameters.code).toBe('NOT_MEMBER');
+    expect(env.IMAGES.objects.size).toBe(0);
+    const big = 'data:image/jpeg;base64,' + 'A'.repeat(70_000);
+    expect((await apiCall('saveProduct', { name: 'A', price: 1, image: big })).body.parameters.code).toBe('INVALID_INPUT');
+    expect(env.IMAGES.objects.size).toBe(0);
+  });
+
   it('keeps photos in D1 without R2, and moves them to R2 when bound', async () => {
     const img = 'data:image/jpeg;base64,' + btoa('fake-jpeg-bytes');
     await apiCall('me', {});
@@ -143,7 +154,7 @@ describe('checkout failure within budget', () => {
     let sabotaged = false;
     env.DB.prepare = (text) => {
       queries++;
-      if (!sabotaged && text.includes('UPDATE products SET stock = stock -')) {
+      if (!sabotaged && text.includes('WITH want(id, q)')) {
         sabotaged = true;
         env.DB.conn.exec(`UPDATE products SET stock = 0 WHERE id = ${ids[ids.length - 1]}`);
       }
@@ -156,5 +167,38 @@ describe('checkout failure within budget', () => {
     env.DB.prepare = prepare;
     const stocks = env.DB.conn.prepare('SELECT stock FROM products ORDER BY id').all().map((r) => r.stock);
     expect(stocks).toEqual([...Array(MAX_LINES - 1).fill(5), 0]);
+  });
+});
+
+describe('checkout stock safety', () => {
+  async function setup(n) {
+    await apiCall('me', {});
+    const ids = [];
+    for (let i = 0; i < n; i++) ids.push((await apiCall('saveProduct', { name: `P${i}`, price: 100, initialStock: 5 })).body.result.id);
+    return ids;
+  }
+  const stocks = () => env.DB.conn.prepare('SELECT stock FROM products ORDER BY id').all().map((r) => r.stock);
+
+  it('gives stock back if saving the stock history fails after stock was taken', async () => {
+    const ids = await setup(3);
+    const prepare = env.DB.prepare.bind(env.DB);
+    env.DB.prepare = (text) => {
+      if (text.includes('INSERT INTO stock_movements') && text.includes("'sale'")) throw new Error('D1 is down');
+      return prepare(text);
+    };
+    const res = await apiCall('checkout', { clientKey: 'history-fails-1', items: ids.map((productId) => ({ productId, quantity: 2 })), payment: { method: 'qris' } });
+    env.DB.prepare = prepare;
+    expect(res.status).toBe(500);
+    expect(stocks()).toEqual([5, 5, 5]);
+    const sale = env.DB.conn.prepare("SELECT status FROM sales WHERE client_key = 'history-fails-1'").get();
+    expect(sale.status).toBe('failed');
+  });
+
+  it('keeps decimal stock exact (kg products)', async () => {
+    const [id] = await setup(1);
+    for (const q of [0.1, 0.2, 0.3]) {
+      await apiCall('checkout', { clientKey: `kg-${q * 10}-sale`, items: [{ productId: id, quantity: q }], payment: { method: 'qris' } });
+    }
+    expect(stocks()).toEqual([4.4]);
   });
 });

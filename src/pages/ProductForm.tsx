@@ -1,3 +1,4 @@
+import { formatQty } from '../../tgcloud/lib/money.js'
 import { ImageIcon, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Field, MoneyField, Choice } from '@/components/Field'
@@ -123,7 +124,7 @@ function StockSection({ product, onChanged }: { product: Product; onChanged(): v
 
   return (
     <section className="mt-6 rounded-xl bg-surface p-4 shadow-card">
-      <SectionTitle>{t('stock.title')}: {product.stock} {product.unit}</SectionTitle>
+      <SectionTitle>{t('stock.title')}: {formatQty(product.stock)} {product.unit}</SectionTitle>
       <Choice<'add' | 'remove' | 'set'> value={mode} onChange={setMode} options={[
         { value: 'add', label: t('stock.add') }, { value: 'remove', label: t('stock.remove') }, { value: 'set', label: t('stock.set') },
       ]} />

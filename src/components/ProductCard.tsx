@@ -1,3 +1,4 @@
+import { formatQty } from '../../tgcloud/lib/money.js'
 import { ImageIcon, Plus } from 'lucide-react'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
@@ -13,7 +14,7 @@ function Thumb({ p, className }: { p: Product; className: string }) {
 
 function stockHint(p: Product) {
   if (!p.trackStock) return null
-  return p.stock <= 0 ? t('product.soldOut') : t('product.stockLeft', { n: p.stock })
+  return p.stock <= 0 ? t('product.soldOut') : t('product.stockLeft', { n: formatQty(p.stock) })
 }
 
 // Design "Card 1" (grid) and "List menu" (list).

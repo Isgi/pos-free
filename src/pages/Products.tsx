@@ -1,3 +1,4 @@
+import { formatQty } from '../../tgcloud/lib/money.js'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { BottomBar, Empty, ErrorBox, Header, Loading, Page } from '@/components/Layout'
@@ -27,7 +28,7 @@ export default function Products() {
           <button key={p.id} onClick={() => go({ name: 'product', productId: p.id })} className="flex items-start justify-between rounded-xl bg-surface px-5 py-4 text-left shadow-card">
             <div>
               <p className="text-base font-medium">{p.name}</p>
-              <p className="text-xs">{catName(p.categoryId)}{p.trackStock ? ` · ${t('product.stockLeft', { n: p.stock })}` : ''}</p>
+              <p className="text-xs">{catName(p.categoryId)}{p.trackStock ? ` · ${t('product.stockLeft', { n: formatQty(p.stock) })}` : ''}</p>
             </div>
             <span className="text-base">{money(p.price)}</span>
           </button>

@@ -35,7 +35,8 @@ export const useApp = () => useContext(Ctx)!
 export function errorMessage(e: unknown) {
   if (e instanceof ApiError) {
     const known = `error.${e.code}` as Parameters<typeof t>[0]
-    const translated = t(known)
+    const vars = Object.fromEntries(Object.entries({ field: '-', ...e.parameters }).filter(([, v]) => typeof v === 'string' || typeof v === 'number')) as Record<string, string | number>
+    const translated = t(known, vars)
     return translated === known ? e.message : translated
   }
   return t('error.generic')

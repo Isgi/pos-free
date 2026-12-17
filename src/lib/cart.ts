@@ -39,6 +39,22 @@ export function overStock(cart: Cart) {
   return cart.lines.filter((l) => l.stock !== null && l.quantity > l.stock)
 }
 
+// Brings cart lines up to date with the latest catalog: current price, name and stock;
+// lines of products that are no longer sold are dropped.
+export function syncCart(cart: Cart, products: Product[]): Cart {
+  const byId = new Map(products.map((p) => [p.id, p]))
+  let changed = false
+  const lines: CartLine[] = []
+  for (const l of cart.lines) {
+    const p = byId.get(l.productId)
+    if (!p) { changed = true; continue }
+    const next = { ...l, name: p.name, unitPrice: p.price, stock: p.trackStock ? p.stock : null }
+    if (next.name !== l.name || next.unitPrice !== l.unitPrice || next.stock !== l.stock) changed = true
+    lines.push(next)
+  }
+  return changed ? { ...cart, lines } : cart
+}
+
 // Tiny global store so every screen sees the same cart.
 let state: Cart = emptyCart
 const listeners = new Set<() => void>()

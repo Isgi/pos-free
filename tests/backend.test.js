@@ -97,6 +97,35 @@ describe('owner bootstrap and staff', () => {
   });
 });
 
+describe('audit regressions', () => {
+  beforeEach(ownerWithStore);
+
+  it('a turned-off member cannot switch back on with an old invite', async () => {
+    const adminInvite = await call(createInvite, { role: 'admin' }, OWNER);
+    await call(redeemInvite, { token: adminInvite.result.token }, STRANGER); // 300 = admin
+    const kept = await call(createInvite, { role: 'cashier' }, STRANGER);
+    await call(updateMember, { userId: 300, status: 'inactive' }, OWNER);
+    expect((await call(redeemInvite, { token: kept.result.token }, STRANGER)).code).toBe('FORBIDDEN');
+    // and links made by the turned-off admin no longer work for anyone
+    expect((await call(redeemInvite, { token: kept.result.token }, CASHIER)).code).toBe('INVITE_INVALID');
+  });
+
+  it('refuses a sale when the price changed after it was put in the cart', async () => {
+    const kopi = await product({ initialStock: 5 });
+    await call(saveProduct, { id: kopi.id, name: 'Kopi', price: 18000 }, OWNER);
+    const r = await call(checkout, sale([{ productId: kopi.id, quantity: 1 }], { method: 'qris' }, { expectedTotal: 15000 }), OWNER);
+    expect(r.code).toBe('PRICE_CHANGED');
+    const ok = await call(checkout, sale([{ productId: kopi.id, quantity: 1 }], { method: 'qris' }, { expectedTotal: 18000 }), OWNER);
+    expect(ok.result.total).toBe(18000);
+  });
+
+  it('rejects impossible report dates as invalid input, not a crash', async () => {
+    for (const date of ['2026-13-01', '2026-02-31']) {
+      expect((await call(dailyReport, { date }, OWNER)).code).toBe('INVALID_INPUT');
+    }
+  });
+});
+
 describe('catalog and stock', () => {
   beforeEach(ownerWithStore);
 
@@ -114,10 +143,12 @@ describe('catalog and stock', () => {
     expect(p.image).toBeUndefined();
     const v1 = p.imageVersion;
     expect(v1).toBeGreaterThan(0);
+    const again = await call(saveProduct, { id: p.id, name: 'Kopi', price: 15000, image: img }, OWNER);
+    expect(again.result.imageVersion).toBe(v1 + 1); // same second, still a new version
     await call(adjustStock, { productId: p.id, mode: 'add', quantity: 1 }, OWNER);
     const listed = (await call(listCatalog, {}, OWNER)).result.products[0];
-    expect(listed.imageVersion).toBe(v1); // stock change does not invalidate the photo
-    expect((await call(getProductImages, { ids: [p.id, 999] }, OWNER)).result).toEqual([{ id: p.id, imageVersion: v1, image: img }]);
+    expect(listed.imageVersion).toBe(v1 + 1); // stock change does not invalidate the photo
+    expect((await call(getProductImages, { ids: [p.id, 999] }, OWNER)).result).toEqual([{ id: p.id, imageVersion: v1 + 1, image: img }]);
     expect((await call(getProductImages, { ids: ['x'] }, OWNER)).code).toBe('INVALID_INPUT');
     const noPhoto = await call(saveProduct, { id: p.id, name: 'Kopi', price: 1, image: null }, OWNER);
     expect(noPhoto.result.hasImage).toBe(0);

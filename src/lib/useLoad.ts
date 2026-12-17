@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 // Loads data for a screen: { data, error, loading, reload }.
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
@@ -7,16 +7,19 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
   const [loading, setLoading] = useState(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useCallback(load, deps)
+  const latest = useRef(0)
 
   const reload = useCallback(async () => {
+    const id = ++latest.current // a slower, older response must not overwrite a newer one
     setLoading(true)
     setError(null)
     try {
-      setData(await run())
+      const result = await run()
+      if (id === latest.current) setData(result)
     } catch (e) {
-      setError(e)
+      if (id === latest.current) setError(e)
     } finally {
-      setLoading(false)
+      if (id === latest.current) setLoading(false)
     }
   }, [run])
 

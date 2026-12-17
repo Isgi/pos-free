@@ -1,0 +1,38 @@
+# Data
+
+Source of truth: `tgcloud/schema.js`. One bot = one store = one database (no `store_id`).
+
+**Rules:** times = unix seconds (INTEGER); money = whole rupiah (INTEGER); booleans = 0/1;
+quantities = REAL rounded to 3 decimals; no foreign keys (integrity in `tgcloud/lib/`);
+products are never deleted (`is_active = 0`). Queries use raw `sql` with camelCase aliases.
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `users` | everyone who opened the app | `id` = Telegram user id, `name`, `username`, `lang` |
+| `store` | the store profile (one row, `id = 1`) | `name`, `address`, `phone`, `currency` (IDR), `tz_offset` (minutes, WIB 420), `logo`, `receipt_footer` |
+| `members` | who may use the store | `user_id` PK, `role` owner\|admin\|cashier, `status` active\|inactive, `invited_by` |
+| `invites` | staff invite links | `token` PK, `role`, `created_by`, `expires_at`, `used_by`, `used_at` |
+| `categories` | product groups | `name`, `sort`, `is_active` |
+| `products` | what is sold | `price`, `cost_price`, `unit`, `sku`, `barcode`, `image` (data URL or `/img/…`), `image_version` (+1 per photo change), `track_stock`, `stock`, `is_active` |
+| `stock_movements` | every stock change (history) | `product_id`, `type` sale\|purchase\|adjustment\|return, `quantity` (signed), `reference_type/id` (sale), `user_id`, `note` |
+| `sales` | one per checkout | `client_key` UNIQUE (idempotency), `receipt_number`, `cashier_id`, `subtotal`, `discount`, `tax`, `total`, `paid` (cash given), `change_due`, `status` pending\|completed\|failed |
+| `sale_items` | lines of a sale | `product_name`, `unit_price` (snapshots), `quantity`, `subtotal` |
+| `payments` | how a sale was paid | `method` cash\|transfer\|qris, `amount` (= sale total, not cash given), `reference_number` |
+| `kv_store` | Cloudflare only: key-value (`store:owner`, `rcpt:<YYYYMMDD>`) | `key`, `value` (JSON), `expires_at` |
+
+Invariants (keep them true in every change):
+- `products.stock` changes only together with a `stock_movements` row (`changeStock()`, checkout).
+- Report revenue = `sum(sales.total)` / `sum(payments.amount)` of `completed` sales.
+- `sales.status = 'pending'` only while a checkout runs; older than 10 min = crashed → rolled back.
+
+## Changing the schema
+
+1. Add the column/table/index in `tgcloud/schema.js` (additive only; drops need `.deprecated()` and
+   the user's OK).
+2. Telegram: `npm run deploy:telegram`, then `npx tgcloud migrate --safe`.
+3. Cloudflare: add `cloudflare/migrations/000N_<what>.sql` (next number) with the same change, e.g.
+   `ALTER TABLE products ADD COLUMN note TEXT;` — never edit an applied migration. Then
+   `npm run deploy:cloudflare` and `npm run cf:db`.
+4. `npm test` — the migration-vs-schema test catches mismatches.
+
+Read data by hand (Cloudflare): `npx wrangler d1 execute DB --remote --command "SELECT …"`.

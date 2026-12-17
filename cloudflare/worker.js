@@ -10,6 +10,8 @@ import { setEnv } from './sdk/env.js';
 import { verifyInitData } from './initData.js';
 import { moveImagesToR2, serveImage } from './images.js';
 import { endpoints } from './endpoints.js';
+import { getMember } from '../tgcloud/lib/auth.js';
+import { can } from '../tgcloud/lib/permissions.js';
 import handleMessage from '../tgcloud/handlers/message.js';
 import reconcilePending from '../tgcloud/tasks/reconcilePending.js';
 import { api } from './sdk/index.js';
@@ -45,7 +47,8 @@ async function callEndpoint(request, env, name) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return refuse(400, 'BAD_REQUEST', 'Body must be a JSON object');
 
   try {
-    const result = await mod.default(await moveImagesToR2(env, name, input), { initData });
+    const canWrite = async (action) => can(await getMember(initData.user.id), action);
+    const result = await mod.default(await moveImagesToR2(env, name, input, canWrite), { initData });
     return json({ ok: true, result: result ?? null });
   } catch (e) {
     if (e instanceof EndpointError) return refuse(400, 'ENDPOINT_ERROR', e.description, e.parameters);

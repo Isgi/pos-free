@@ -15,5 +15,9 @@ export default endpoint('staff.manage', async (input, { user }) => {
   await db.run(sql`
     UPDATE members SET role = ${role ?? target.role}, status = ${status ?? target.status}
     WHERE user_id = ${userId}`);
+  // Unused links made by someone who lost access (or became cashier) stop working.
+  if (status === 'inactive' || role === 'cashier') {
+    await db.run(sql`DELETE FROM invites WHERE created_by = ${userId} AND used_by IS NULL`);
+  }
   return getMember(userId);
 });

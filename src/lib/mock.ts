@@ -76,7 +76,7 @@ const handlers: Record<string, (input: any) => unknown> = {
   adjustStock: ({ productId, mode, quantity, note }) => {
     const p = products.find((x) => x.id === productId)!
     const delta = mode === 'add' ? quantity : mode === 'remove' ? -quantity : quantity - p.stock
-    if (p.stock + delta < 0) throw new ApiError('Stock cannot go below zero', 'OUT_OF_STOCK')
+    if (p.stock + delta < 0) throw new ApiError('Stock cannot go below zero', 'OUT_OF_STOCK', {}, true)
     move(productId, delta, mode === 'add' ? 'purchase' : 'adjustment', note ?? null)
     return { productId, stock: p.stock }
   },
@@ -86,12 +86,13 @@ const handlers: Record<string, (input: any) => unknown> = {
     if (found) return found
     const lines = input.items.map((i) => {
       const p = products.find((x) => x.id === i.productId)!
-      if (p.trackStock && p.stock < i.quantity) throw new ApiError(`Not enough stock for ${p.name}`, 'OUT_OF_STOCK')
+      if (p.trackStock && p.stock < i.quantity) throw new ApiError(`Not enough stock for ${p.name}`, 'OUT_OF_STOCK', {}, true)
       return { p, quantity: i.quantity, unitPrice: p.price }
     })
     const totals = computeTotals(lines, input.discount ?? 0)
+    if (input.expectedTotal !== undefined && input.expectedTotal !== totals.total) throw new ApiError('Prices changed', 'PRICE_CHANGED', {}, true)
     const paid = input.payment.method === 'cash' ? input.payment.amount ?? totals.total : totals.total
-    if (paid < totals.total) throw new ApiError('The cash received is less than the total', 'UNDERPAID')
+    if (paid < totals.total) throw new ApiError('The cash received is less than the total', 'UNDERPAID', {}, true)
     const id = sales.length + 1
     for (const l of lines) if (l.p.trackStock) move(l.p.id, -l.quantity, 'sale')
     const sale: T.SaleDetail & { clientKey: string } = {
