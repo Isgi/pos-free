@@ -35,7 +35,7 @@ export default function Payment() {
         items: cart.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
         discount: cart.discount,
         expectedTotal: total,
-        payment: { method: m, amount, reference: reference.trim() || undefined },
+        payment: { method: m, amount, reference: m === 'cash' ? undefined : reference.trim() || undefined },
       })
       haptic('success')
       cartStore.set(emptyCart)

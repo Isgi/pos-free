@@ -57,7 +57,7 @@ export function AppProvider({ initial, children }: { initial: Me; children: Reac
   useEffect(() => onBackButton(stack.length > 1, back), [stack.length, back])
   useEffect(() => {
     if (!toastState) return
-    const id = setTimeout(() => setToast(null), 3500)
+    const id = setTimeout(() => setToast(null), toastState.kind === 'error' ? 7000 : 3500) // errors are longer to read
     return () => clearTimeout(id)
   }, [toastState])
 

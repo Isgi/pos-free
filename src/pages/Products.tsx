@@ -12,7 +12,8 @@ export default function Products() {
   const { go, money } = useApp()
   const { data, error, loading, reload } = useCatalog()
   const [q, setQ] = useState('')
-  const list = (data?.products ?? []).filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const needle = q.trim().toLowerCase()
+  const list = (data?.products ?? []).filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.sku?.toLowerCase().includes(needle) || p.barcode?.toLowerCase().includes(needle))
   const catName = (id: number | null) => data?.categories.find((c) => c.id === id)?.name ?? t('products.noCategory')
   return (
     <>

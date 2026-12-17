@@ -294,3 +294,47 @@ describe('audit 3 regressions', () => {
     expect(rows).toEqual([{ key: 'rcpt:20261216', value: '3' }, { key: 'rcpt:20261217', value: '12' }]);
   });
 });
+
+describe('audit 4 regressions (front-end logic)', () => {
+  it('cart: removing the last line also clears the discount; typed fractions are kept', async () => {
+    const { addProduct, setDiscount, setQuantity, cartTotals, emptyCart } = await import('../src/lib/cart.ts');
+    const p = { id: 1, name: 'Beras', price: 12000, trackStock: 1, stock: 1.5 };
+    let c = setDiscount(addProduct(emptyCart, p), 5000);
+    c = setQuantity(c, 1, 0.5);
+    expect(c.lines[0].quantity).toBe(0.5);
+    expect(cartTotals(c)).toMatchObject({ subtotal: 6000, total: 1000 });
+    c = setQuantity(c, 1, 0);
+    expect(c).toBe(emptyCart);
+    expect(cartTotals(c).total).toBe(0);
+  });
+
+  it('plural forms: "1 item" not "1 items"', async () => {
+    const { translate } = await import('../src/lib/i18n.ts');
+    expect(translate('en', 'cart.items', { n: 1 })).toBe('1 item');
+    expect(translate('en', 'cart.items', { n: 3 })).toBe('3 items');
+    expect(translate('id', 'report.salesCount', { n: 1 })).toBe('1 transaksi');
+  });
+
+  it('printer: print links survive Unicode, and the path follows the setting', async () => {
+    const { printPageUrl, printJobFromHash, choosePrintPath } = await import('../src/lib/printer.ts');
+    globalThis.location = { origin: 'https://x.workers.dev' };
+    const lines = [{ text: 'Kopi ☕ Es Teh é', align: 'left', bold: false }];
+    const url = printPageUrl(lines, 'abcd');
+    const job = printJobFromHash(new URL(url).hash);
+    expect(job).toEqual({ lines, customService: 'abcd' });
+    expect(printJobFromHash('#not-base64!!')).toBeNull();
+    expect(choosePrintPath({ method: 'chat' }, 'ble')).toBe('chat');
+    expect(choosePrintPath({ method: 'printer' }, 'chrome')).toBe('chrome');
+  });
+
+  it('a Telegram 400 that is not about the chat is not "press Start"', async () => {
+    await ownerWithStore();
+    const p = (await call(saveProduct, { name: 'Kopi', price: 1000, initialStock: 5 }, OWNER)).result;
+    const s = await call(checkout, sale(p.id, 1), OWNER);
+    const { default: sendReceipt } = await import('../tgcloud/endpoints/sendReceipt.js');
+    apiBehavior.sendMessage = () => ({ ok: false, error_code: 400, description: 'Bad Request: message is too long' });
+    await expect(sendReceipt({ id: s.result.id }, OWNER)).rejects.toMatchObject({ parameters: { code: 'TELEGRAM_UNAVAILABLE' } });
+    apiBehavior.sendMessage = () => ({ ok: false, error_code: 400, description: 'Bad Request: chat not found' });
+    await expect(sendReceipt({ id: s.result.id }, OWNER)).rejects.toMatchObject({ parameters: { code: 'CHAT_NOT_ALLOWED' } });
+  });
+});

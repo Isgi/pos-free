@@ -51,7 +51,7 @@ export function ProductCard({ p, layout, onAdd, inCart }: { p: Product; layout: 
       <div className="flex flex-1 flex-col px-2.5 pt-2 pb-2.5">
         <p className="line-clamp-2 text-sm font-medium">{p.name}</p>
         <p className="text-xs text-muted-foreground">{stockHint(p)}</p>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2 max-[360px]:flex-col max-[360px]:items-start max-[360px]:gap-1">
           <p className="truncate text-base font-medium text-primary">{money(p.price)}</p>
           {add}
         </div>

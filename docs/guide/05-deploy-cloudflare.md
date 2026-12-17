@@ -22,6 +22,9 @@ Your AI assistant runs `npx wrangler login`. A browser page opens — tap **Allo
 | `npm run deploy:cloudflare` | Builds the app, creates the database and uploads everything |
 | `npm run cf:db` | Creates the database tables. Never deletes data |
 
+**Name your app first.** In `wrangler.toml` your assistant changes `name` and `database_name` from
+`pos-free` to your own name (e.g. `warungbusri`). Each shop in the same Cloudflare account needs its own.
+
 The first time, Cloudflare may ask you to choose your **workers.dev name** (e.g. `warungbusri`).
 It becomes part of your address. If your assistant says so, open
 [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) and pick one.
@@ -35,10 +38,13 @@ who is using it. It is stored encrypted in Cloudflare, not on your computer and 
 2. Type `npx wrangler secret put BOT_TOKEN`, paste the bot token, press Enter.
 3. Tell your AI assistant "done".
 
-## 5. Connect the bot (your assistant runs this)
+## 5. Connect the bot — later
 
-`npm run cf:telegram -- https://<your address>` connects the bot to the app and adds an **Open**
-button to the bot.
+Don't do this yet. First set up the Mini App in BotFather and open the app yourself
+([next page](06-open-app.md)). Connecting the bot comes last there.
+
+**If the database was not created:** `npx wrangler d1 create <your name>`, copy the printed
+`database_id` into `wrangler.toml` under `[[d1_databases]]`, then deploy again.
 
 ## Optional: bigger product photos with R2
 

@@ -19,7 +19,10 @@ export default function Staff() {
   }
 
   async function change(m: StaffMember, patch: { role?: Role; status?: 'active' | 'inactive' }) {
-    const question = patch.status === 'inactive' ? t('staff.disableConfirm', { name: m.name ?? '' }) : t('staff.roleConfirm', { name: m.name ?? '', role: t(`role.${patch.role}` as MessageKey) })
+    const name = m.name ?? ''
+    const question = patch.status === 'inactive' ? t('staff.disableConfirm', { name })
+      : patch.status === 'active' ? t('staff.enableConfirm', { name })
+      : t('staff.roleConfirm', { name, role: t(`role.${patch.role}` as MessageKey) })
     if (!(await confirmDialog(question))) return
     try { await api.updateMember({ userId: m.userId, ...patch }); reload() } catch (e) { showError(e) }
   }
@@ -64,7 +67,7 @@ export default function Staff() {
                 <p className="text-xs text-muted-foreground">{t(`role.${m.role}` as MessageKey)}{m.status === 'inactive' ? ` · ${t('staff.inactive')}` : ''}</p>
               </div>
               {can('staff.manage') && m.role !== 'owner' && (
-                <div className="flex gap-3 text-xs text-primary">
+                <div className="flex gap-1 text-xs text-primary [&>button]:px-2 [&>button]:py-2.5">
                   {m.status === 'active' && <button onClick={() => change(m, { role: m.role === 'admin' ? 'cashier' : 'admin' })}>{m.role === 'admin' ? t('staff.makeCashier') : t('staff.makeAdmin')}</button>}
                   <button className={m.status === 'active' ? 'text-danger' : ''} onClick={() => change(m, { status: m.status === 'active' ? 'inactive' : 'active' })}>
                     {m.status === 'active' ? t('staff.disable') : t('staff.enable')}

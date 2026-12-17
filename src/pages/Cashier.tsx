@@ -27,7 +27,7 @@ export default function Cashier() {
     const q = query.trim().toLowerCase()
     return (data?.products ?? []).filter((p) =>
       (category === 'all' || p.categoryId === category) &&
-      (!q || p.name.toLowerCase().includes(q) || p.sku?.toLowerCase() === q || p.barcode === q))
+      (!q || p.name.toLowerCase().includes(q) || p.sku?.toLowerCase().includes(q) || p.barcode?.toLowerCase().includes(q)))
   }, [data, category, query])
 
   const toggleLayout = () => {
@@ -92,8 +92,8 @@ export default function Cashier() {
       </Page>
       {count > 0 && (
         <div className="fixed inset-x-0 bottom-[84px] z-20 mx-auto max-w-[480px] px-6">
-          <button onClick={() => go({ name: 'cart' })} className="flex h-[60px] w-full items-center gap-3 rounded-sm bg-brand-gradient px-6 text-base font-medium text-white shadow-card">
-            <ShoppingCart className="size-6" />
+          <button onClick={() => go({ name: 'cart' })} className="flex h-[60px] w-full items-center gap-3 whitespace-nowrap rounded-sm bg-brand-gradient px-5 text-base font-medium text-white shadow-card max-[360px]:gap-2 max-[360px]:px-4 max-[360px]:text-sm">
+            <ShoppingCart className="size-6 shrink-0" />
             <span>{t('cart.items', { n: count })}</span>
             <span className="ml-auto">{t('cart.total')}: {money(cartTotals(cart).total)}</span>
           </button>

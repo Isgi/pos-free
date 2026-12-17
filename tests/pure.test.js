@@ -85,3 +85,49 @@ describe('receipt', () => {
     });
   }
 });
+
+describe('receipt content', () => {
+  const base = {
+    store: { name: 'Toko', currency: 'IDR', tzOffset: 420, receiptFooter: null },
+    sale: { id: 1, receiptNumber: 'R1', subtotal: 45000, discount: 5000, total: 40000, paid: 50000, change: 10000, createdAt: 1797440400 },
+    items: [{ productName: 'Kopi', quantity: 3, unitPrice: 15000, subtotal: 45000 }],
+    payments: [{ method: 'cash', amount: 40000 }],
+    cashierName: 'Budi',
+  };
+  const text = (data, lang = 'en') => receiptText(receiptLines({ ...data, lang }, 32), 32);
+
+  it('adds up: subtotal, discount, total, cash handed over and change', () => {
+    const t = text(base);
+    expect(t).toMatch(/Subtotal\s+Rp 45\.000/);
+    expect(t).toMatch(/Discount\s+-Rp 5\.000/);
+    expect(t).toMatch(/TOTAL\s+Rp 40\.000/);
+    expect(t).toMatch(/Cash\s+Rp 50\.000/);
+    expect(t).toMatch(/Change\s+Rp 10\.000/);
+  });
+
+  it('uses Indonesian words for Indonesian users, and a non-cash payment shows its amount', () => {
+    const t = text({ ...base, sale: { ...base.sale, paid: 40000, change: 0 }, payments: [{ method: 'qris', amount: 40000 }] }, 'id');
+    expect(t).toMatch(/Diskon/);
+    expect(t).toMatch(/QRIS\s+Rp 40\.000/);
+    expect(t).toMatch(/Terima kasih!/);
+    expect(t).not.toMatch(/Kembalian/); // no change → no change line
+  });
+
+  it('never loses part of a long product name, and never splits an emoji', () => {
+    const long = 'Indomie-Goreng-Rendang-Spesial-Pedas-Level-5-Extra';
+    const lines = receiptLines({ ...base, items: [{ ...base.items[0], productName: long }], cashierName: '😀'.repeat(13) }, 32);
+    expect(lines.map((l) => l.text).join('').replace(/\s/g, '')).toContain(long);
+    for (const l of lines) {
+      expect(Array.from(l.text).length, l.text).toBeLessThanOrEqual(32);
+      expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(l.text), l.text).toBe(false);
+    }
+  });
+});
+
+describe('money edges', () => {
+  it('formats zero, tiny and huge amounts', () => {
+    expect(formatMoney(0.4)).toBe('Rp 0');
+    expect(formatMoney(1e12)).toBe('Rp 1.000.000.000.000');
+    expect(computeTotals([{ unitPrice: 1000, quantity: 0.001 }], 0).total).toBe(1);
+  });
+});

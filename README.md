@@ -31,7 +31,7 @@ Built for small shops, warungs and cafés. UI in **English and Indonesian**.
 
 ## Start here (no coding needed)
 
-You need a Telegram account, a computer with [Node.js](https://nodejs.org) (LTS), and an AI coding
+You need a Telegram account, a computer with [Node.js](https://nodejs.org) 22.19 or newer (LTS), and an AI coding
 assistant that can run commands (Claude Code, Codex, Cursor, Kiro, …).
 
 **1. Install the skill** so your assistant knows how to guide you:

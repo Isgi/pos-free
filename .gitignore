@@ -27,3 +27,9 @@ dist-ssr
 # Cloudflare
 .wrangler/
 .dev.vars
+
+# Data and secrets that must never be committed
+pos-backup-*.json
+restore.sql
+.env
+.env.*

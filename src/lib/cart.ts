@@ -18,8 +18,12 @@ export function addProduct(cart: Cart, p: Product, quantity = 1): Cart {
 }
 
 export function setQuantity(cart: Cart, productId: number, quantity: number): Cart {
-  if (quantity <= 0) return { ...cart, lines: cart.lines.filter((l) => l.productId !== productId) }
-  return { ...cart, lines: cart.lines.map((l) => (l.productId === productId ? { ...l, quantity } : l)) }
+  if (quantity <= 0) {
+    const lines = cart.lines.filter((l) => l.productId !== productId)
+    // An empty cart starts fresh: a leftover discount must not follow into the next order.
+    return lines.length ? { ...cart, lines } : emptyCart
+  }
+  return { ...cart, lines: cart.lines.map((l) => (l.productId === productId ? { ...l, quantity: Math.round(quantity * 1000) / 1000 } : l)) }
 }
 
 export function setDiscount(cart: Cart, discount: number): Cart {

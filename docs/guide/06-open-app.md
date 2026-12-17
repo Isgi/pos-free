@@ -21,3 +21,9 @@ The first person who opens it becomes the **owner** of the store.
 2. Fill in your store name and tap **Start selling**.
 
 You're live! Next: [Owner, staff and stock](07-owner-and-staff.md)
+
+## Cloudflare only: connect the bot's messages (do this last)
+
+Now that you are the owner, your assistant runs `npm run cf:telegram -- https://<your address>`.
+It connects the bot to the app, so the bot answers messages (`/laporan`, `/stok`) and shows an
+**Open** button. Doing it after you became the owner means nobody else could have claimed the store.

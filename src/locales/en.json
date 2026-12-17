@@ -78,7 +78,7 @@
   "cart.items": "{n} items",
   "cart.total": "Total",
   "cart.subtotal": "Subtotal",
-  "cart.discount": "Discount (Rp)",
+  "cart.discount": "Discount",
   "cart.empty": "The cart is empty.",
   "cart.addProducts": "Add products",
   "cart.less": "Less",
@@ -206,7 +206,7 @@
   "error.CHAT_NOT_ALLOWED": "Allow the bot to send you messages (open the bot chat and press Start), then try again.",
   "error.TOO_MANY_LINES": "A sale can have at most {max} different products. Split it into two sales.",
   "error.NETWORK": "No internet connection. Check the connection and try again.",
-  "error.INVALID_INPUT": "Please check the form ({field}) and try again.",
+  "error.INVALID_INPUT": "Please check the form and try again.",
   "error.NOT_FOUND": "This item no longer exists. Go back and refresh.",
   "error.NO_USER": "Please open this app from Telegram.",
   "error.PRICE_CHANGED": "Prices changed while you were selling. Check the cart and pay again.",
@@ -216,5 +216,10 @@
   "error.NOT_CONFIGURED": "The app is not fully set up yet (bot token missing). Ask whoever installed it.",
   "error.BAD_REQUEST": "The request was not understood. Please update the app.",
   "error.UNSUPPORTED": "Please update Telegram to the latest version.",
-  "error.UNAUTHORIZED": "Your login expired or the app was not opened from Telegram. Close the app and open it again from the bot."
+  "error.UNAUTHORIZED": "Your login expired or the app was not opened from Telegram. Close the app and open it again from the bot.",
+  "staff.enableConfirm": "Turn access back on for {name}?",
+  "cart.quantity": "Quantity of {name}",
+  "cart.items.one": "1 item",
+  "manage.itemCount.one": "1 item",
+  "report.salesCount.one": "1 sale"
 }

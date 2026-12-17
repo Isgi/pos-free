@@ -19,6 +19,8 @@ let current: Lang = saved === 'en' || saved === 'id' ? saved : detectLang()
 if (typeof document !== 'undefined') document.documentElement.lang = current // not only after a manual switch
 const listeners = new Set<() => void>()
 
+export const currentLang = () => current
+
 export function setLang(lang: Lang) {
   current = lang
   globalThis.localStorage?.setItem('lang', lang)
@@ -27,7 +29,8 @@ export function setLang(lang: Lang) {
 }
 
 export function translate(lang: Lang, key: MessageKey, vars?: Record<string, string | number>) {
-  let text = dictionaries[lang][key] ?? dictionaries.en[key] ?? key
+  const one = vars?.n === 1 ? (`${key}.one` as MessageKey) : null
+  let text = (one && (dictionaries[lang][one] ?? dictionaries.en[one])) || dictionaries[lang][key] || dictionaries.en[key] || key
   if (vars) for (const [k, v] of Object.entries(vars)) text = text.replaceAll(`{${k}}`, String(v))
   return text
 }

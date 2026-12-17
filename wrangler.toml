@@ -16,7 +16,8 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/telegram", "/telegram/*", "/img/*"]
 
-# No database_id: `wrangler deploy` creates the database and writes the id here.
+# No database_id: `wrangler deploy` creates the database (it finds it by database_name).
+# Change `name` and `database_name` to your own name before the first deploy.
 [[d1_databases]]
 binding = "DB"
 database_name = "pos-free"

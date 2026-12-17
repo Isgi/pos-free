@@ -7,13 +7,22 @@ import { localDateTime } from './time.js';
 
 export const PAPER_COLUMNS = { 58: 32, 80: 48 };
 
-const METHOD_LABEL = { cash: 'Cash', transfer: 'Transfer', qris: 'QRIS' };
+// Receipt wording follows the language of whoever prints/sends it (their Telegram language).
+const LABELS = {
+  en: { no: 'No', date: 'Date', cashier: 'Cashier', subtotal: 'Subtotal', discount: 'Discount', total: 'TOTAL', change: 'Change', thanks: 'Thank you!', cash: 'Cash', transfer: 'Transfer', qris: 'QRIS' },
+  id: { no: 'No', date: 'Tanggal', cashier: 'Kasir', subtotal: 'Subtotal', discount: 'Diskon', total: 'TOTAL', change: 'Kembalian', thanks: 'Terima kasih!', cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS' },
+};
+export const receiptLabels = (lang) => LABELS[lang] ?? LABELS.en;
+
+// Text length in characters as people count them (an emoji is one, not two UTF-16 units).
+const chars = (text) => Array.from(String(text));
+const cut = (text, max) => chars(text).slice(0, Math.max(0, max)).join('');
 
 function pad(left, right, width) {
-  const space = width - left.length - right.length;
+  const space = width - chars(left).length - chars(right).length;
   if (space >= 1) return left + ' '.repeat(space) + right;
   // Too long: put the right part on its own line.
-  return `${left}\n${' '.repeat(Math.max(0, width - right.length))}${right}`;
+  return `${left}\n${' '.repeat(Math.max(0, width - chars(right).length))}${right}`;
 }
 
 function wrap(text, width) {
@@ -21,11 +30,17 @@ function wrap(text, width) {
   let line = '';
   for (const word of String(text).split(/\s+/)) {
     if (!word) continue;
-    if ((line + ' ' + word).trim().length > width) {
-      if (line) out.push(line);
-      line = word.length > width ? word.slice(0, width) : word;
+    if (chars(line + ' ' + word).length <= width && line) {
+      line = `${line} ${word}`;
+    } else if (!line && chars(word).length <= width) {
+      line = word;
     } else {
-      line = (line + ' ' + word).trim();
+      if (line) out.push(line);
+      line = '';
+      // A word longer than the paper: split it, never drop the rest.
+      let rest = chars(word);
+      while (rest.length > width) { out.push(rest.slice(0, width).join('')); rest = rest.slice(width); }
+      line = rest.join('');
     }
   }
   if (line) out.push(line);
@@ -34,11 +49,12 @@ function wrap(text, width) {
 
 /**
  * Returns [{ text, align: 'left'|'center', bold }]
- * @param {{ store: any, sale: any, items: any[], payments: any[], cashierName?: string | null }} data
+ * @param {{ store: any, sale: any, items: any[], payments: any[], cashierName?: string | null, lang?: string }} data
  * @param {number} [width]
  * @returns {{ text: string, align: 'left' | 'center', bold: boolean }[]}
  */
-export function receiptLines({ store, sale, items, payments, cashierName }, width = 32) {
+export function receiptLines({ store, sale, items, payments, cashierName, lang = 'en' }, width = 32) {
+  const L = receiptLabels(lang);
   const currency = store?.currency || 'IDR';
   const money = (n) => formatMoney(n, currency);
   const lines = [];
@@ -51,28 +67,28 @@ export function receiptLines({ store, sale, items, payments, cashierName }, widt
   if (store?.address) for (const t of wrap(store.address, width)) add(t, { align: 'center' });
   if (store?.phone) add(store.phone, { align: 'center' });
   divider();
-  add(pad('No', sale.receiptNumber || `#${sale.id}`, width));
-  add(pad('Date', localDateTime(sale.completedAt || sale.createdAt, store?.tzOffset ?? 420), width));
-  if (cashierName) add(pad('Cashier', cashierName.slice(0, width - 9), width));
+  add(pad(L.no, sale.receiptNumber || `#${sale.id}`, width));
+  add(pad(L.date, localDateTime(sale.completedAt || sale.createdAt, store?.tzOffset ?? 420), width));
+  if (cashierName) add(pad(L.cashier, cut(cashierName, width - 9), width));
   divider();
   for (const item of items) {
     for (const t of wrap(item.productName, width)) add(t);
     add(pad(`  ${formatQty(item.quantity)} x ${money(item.unitPrice)}`, money(item.subtotal), width));
   }
   divider();
-  add(pad('Subtotal', money(sale.subtotal), width));
-  if (sale.discount) add(pad('Discount', `-${money(sale.discount)}`, width));
-  add(pad('TOTAL', money(sale.total), width), { bold: true });
+  add(pad(L.subtotal, money(sale.subtotal), width));
+  if (sale.discount) add(pad(L.discount, `-${money(sale.discount)}`, width));
+  add(pad(L.total, money(sale.total), width), { bold: true });
   // Show the cash handed over (sales.paid) so the change adds up on paper.
-  for (const p of payments) add(pad(METHOD_LABEL[p.method] || p.method, money(p.method === 'cash' && sale.paid ? sale.paid : p.amount), width));
-  if (sale.change) add(pad('Change', money(sale.change), width));
+  for (const p of payments) add(pad(L[p.method] || p.method, money(p.method === 'cash' && sale.paid ? sale.paid : p.amount), width));
+  if (sale.change) add(pad(L.change, money(sale.change), width));
   divider();
-  for (const t of wrap(store?.receiptFooter || 'Thank you!', width)) add(t, { align: 'center' });
+  for (const t of wrap(store?.receiptFooter || L.thanks, width)) add(t, { align: 'center' });
   return lines;
 }
 
 export function receiptText(lines, width = 32) {
   return lines
-    .map((l) => (l.align === 'center' ? ' '.repeat(Math.max(0, Math.floor((width - l.text.length) / 2))) + l.text : l.text))
+    .map((l) => (l.align === 'center' ? ' '.repeat(Math.max(0, Math.floor((width - chars(l.text).length) / 2))) + l.text : l.text))
     .join('\n');
 }

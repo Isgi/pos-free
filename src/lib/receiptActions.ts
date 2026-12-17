@@ -2,12 +2,13 @@
 
 import { PAPER_COLUMNS, receiptLines } from '../../tgcloud/lib/receipt.js'
 import { api, ApiError } from './api'
+import { currentLang } from './i18n'
 import { choosePrintPath, loadPrinterSettings, printLines, printPageUrl } from './printer'
 import { openLink, requestWriteAccess } from './telegram'
 import type { SaleDetail, Store } from './types'
 
 export function linesFor(sale: SaleDetail, store: Store | null, paper = loadPrinterSettings().paper) {
-  return receiptLines({ store, sale, items: sale.items, payments: sale.payments, cashierName: sale.cashierName }, PAPER_COLUMNS[paper])
+  return receiptLines({ store, sale, items: sale.items, payments: sale.payments, cashierName: sale.cashierName, lang: currentLang() }, PAPER_COLUMNS[paper])
 }
 
 export async function sendToChat(saleId: number) {

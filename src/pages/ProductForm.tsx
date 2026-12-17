@@ -38,6 +38,7 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
   const preview = form.image === undefined ? cachedImage : form.image
 
   async function save() {
+    if (busy) return
     setBusy(true)
     try {
       const saved = await api.saveProduct({ ...form, id: productId, price: form.price ?? 0 })
@@ -55,7 +56,7 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
         <h2 className="mb-3 text-[22px] font-medium">{t('product.details')}</h2>
         <Field label={t('product.name')} value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder={t('product.namePlaceholder')} />
         <MoneyField label={t('product.price')} value={form.price || null} onChange={(v) => set({ price: v ?? 0 })} placeholder="15.000" />
-        {existing && !!existing.trackStock && <StockSection product={existing} onChanged={reload} />}
+        {existing && form.trackStock && <StockSection product={existing} onChanged={reload} />}
         <h2 className="mt-6 mb-3 text-[22px] font-medium">{t('product.optional')}</h2>
         <div className="mb-4 flex h-[71px] items-center gap-3 rounded-sm border border-ink p-1">
           {preview ? <img src={preview} alt="" className="size-16 rounded-sm object-cover" /> : <div className="flex size-16 items-center justify-center rounded-sm bg-field"><ImageIcon /></div>}
@@ -95,8 +96,9 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
         <Button size="xl" className="mt-4" disabled={busy || !form.name.trim()} onClick={save}>{productId ? t('common.save') : t('products.add')}</Button>
         {existing && (
           <button className="mx-auto mt-4 flex items-center gap-1.5 text-sm text-danger" onClick={async () => {
-            if (!(await confirmDialog(t('product.deleteConfirm', { name: existing.name })))) return
-            try { await api.deleteProduct(existing.id); void refreshCatalog(true); back() } catch (e) { showError(e) }
+            if (busy || !(await confirmDialog(t('product.deleteConfirm', { name: existing.name })))) return
+            setBusy(true)
+            try { await api.deleteProduct(existing.id); void refreshCatalog(true); back() } catch (e) { showError(e); setBusy(false) }
           }}>
             <Trash2 className="size-4" /> {t('product.delete')}
           </button>
@@ -113,13 +115,16 @@ function StockSection({ product, onChanged }: { product: Product; onChanged(): v
   const [note, setNote] = useState('')
   const { data: moves, reload } = useLoad(() => api.listStockMovements(product.id), [product.id, product.stock])
 
+  const [busy, setBusy] = useState(false)
   async function apply() {
+    if (busy) return
+    setBusy(true)
     try {
       await api.adjustStock({ productId: product.id, mode, quantity: Number(qty.replace(',', '.')), note: note || undefined })
       setQty(''); setNote('')
       toast(t('common.saved'))
       onChanged(); reload()
-    } catch (e) { showError(e) }
+    } catch (e) { showError(e) } finally { setBusy(false) }
   }
 
   return (
@@ -130,7 +135,7 @@ function StockSection({ product, onChanged }: { product: Product; onChanged(): v
       ]} />
       <Field label={t('stock.quantity')} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
       <Field label={t('stock.note')} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
-      <Button variant="brandOutline" size="xl" disabled={!qty || Number.isNaN(Number(qty.replace(',', '.')))} onClick={apply}>{t('stock.apply')}</Button>
+      <Button variant="brandOutline" size="xl" disabled={busy || !qty || Number.isNaN(Number(qty.replace(',', '.')))} onClick={apply}>{t('stock.apply')}</Button>
       <SectionTitle>{t('stock.history')}</SectionTitle>
       <Card className="rounded-sm px-4">
         {moves?.length === 0 && <p className="py-3 text-sm text-muted-foreground">{t('stock.noHistory')}</p>}

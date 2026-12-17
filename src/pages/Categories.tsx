@@ -37,8 +37,8 @@ export default function Categories() {
             <div key={c.id} className="flex items-center gap-3 border-b border-line py-3">
               <span className="flex-1 text-base">{c.name}</span>
               <span className="text-xs">{t('manage.itemCount', { n: data.products.filter((p) => p.categoryId === c.id).length })}</span>
-              <button aria-label={t('categories.rename')} onClick={() => { setEditing(c.id); setName(c.name) }}><Pencil className="size-5 text-primary" /></button>
-              <button aria-label={t('common.remove')} onClick={async () => {
+              <button className="-m-2 p-2" aria-label={t('categories.rename')} onClick={() => { setEditing(c.id); setName(c.name) }}><Pencil className="size-5 text-primary" /></button>
+              <button className="-m-2 p-2" aria-label={t('common.remove')} onClick={async () => {
                 if (!(await confirmDialog(t('categories.deleteConfirm', { name: c.name })))) return
                 try { await api.deleteCategory(c.id); reload() } catch (e) { showError(e) }
               }}><Trash2 className="size-5 text-danger" /></button>

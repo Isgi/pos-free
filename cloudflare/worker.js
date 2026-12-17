@@ -20,7 +20,7 @@ import { api } from './sdk/index.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
-  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
 });
 const refuse = (status, error_type, description, parameters = {}) => json({ ok: false, error_type, description, parameters }, status);
 

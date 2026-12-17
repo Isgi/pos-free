@@ -34,14 +34,15 @@ user through Telegram (and Cloudflare), run the commands, and explain everything
 2. Find out what the user wants: **new setup**, **change look**, **staff**, **stock**,
    **printer**, **update**, **problem**, **move to the other platform**, or **change a feature**.
 3. If a project folder already exists (has `AGENTS.md`, `wrangler.toml`, `tgcloud.jsonc`), work
-   there and **read its `AGENTS.md` first**. Find its platform: `.tgcloud/` exists → Telegram;
-   `wrangler.toml` has a `database_id` → Cloudflare.
+   there and **read its `AGENTS.md` first**. Find its platform: ask the user, or check `.tgcloud/credentials`
+   (Telegram logged in) vs `npx wrangler whoami` + `npx wrangler deployments list` (Cloudflare). Don't rely on
+   `database_id` in `wrangler.toml`: wrangler only writes it back in an interactive terminal.
 
 ## New setup
 
 User-facing text for every step is in the template's `docs/guide/` — reuse it, translated.
 
-1. **Tools.** Run `node -v` and `git --version`. Need Node ≥ 18. If missing, guide the install
+1. **Tools.** Run `node -v` and `git --version`. Need Node ≥ **22.19** (wrangler and the tests need it; older versions fail with confusing errors). If missing, guide the install
    from https://nodejs.org (LTS) — `docs/guide/01-prerequisites.md`. Re-check after.
 2. **Copy the template.** Ask for a folder name (suggest `my-pos`; lowercase letters, digits, `-`)
    and location (suggest home). Don't overwrite an existing folder. Then:
@@ -82,8 +83,9 @@ A3. You run:
 ### B. Cloudflare (`docs/guide/05-deploy-cloudflare.md`)
 
 B1. User creates a free account at https://dash.cloudflare.com/sign-up (no card).
-B2. Set the Worker name to the folder name: in `wrangler.toml` change `name = "pos-free"` and
-    `database_name = "pos-free"` to e.g. `my-pos`.
+B2. **Give the Worker and database their own name** (two shops in one Cloudflare account must not share
+    it): in `wrangler.toml` change `name = "pos-free"` and `database_name = "pos-free"` to the folder
+    name, e.g. `my-pos` (lowercase letters, digits, `-`). The name becomes part of the address.
 B3. Run `npx wrangler login` — a browser opens; the user taps **Allow**. Check with
     `npx wrangler whoami`.
 B4. **Photos:** default is D1 (free, no card). Only if the user wants R2: confirm they have added
@@ -94,8 +96,11 @@ B5. You run:
     npm run deploy:cloudflare
     npm run cf:db
     ```
-    `deploy` creates the D1 database (and R2 bucket) automatically and writes the ids into
-    `wrangler.toml`. If it asks for a **workers.dev subdomain**, have the user pick one in the
+    `deploy` creates the D1 database (and R2 bucket) automatically. In a terminal without a keyboard
+    wrangler may not write the id back into `wrangler.toml`; that is fine, it finds the database by
+    `database_name`. If deploy says the database does not exist, run
+    `npx wrangler d1 create <database_name>`, put the printed `database_id` under `[[d1_databases]]`
+    and deploy again. If it asks for a **workers.dev subdomain**, have the user pick one in the
     dashboard (Workers & Pages) and re-run. Capture the URL `https://<name>.<subdomain>.workers.dev`.
     `cf:db` must apply `0001_init.sql` (or say "No migrations to apply").
 B6. **The user** runs in their own terminal:
@@ -104,9 +109,11 @@ B6. **The user** runs in their own terminal:
     npx wrangler secret put BOT_TOKEN
     ```
     and pastes the bot token from BotFather. Wait for "done".
-B7. You run `npm run cf:telegram -- https://<name>.<subdomain>.workers.dev`. It creates the webhook
-    secret, registers the bot webhook and the **Open** menu button, and prints the bot username.
-    If it fails with 500 `NOT_CONFIGURED`, B6 wasn't done.
+B7. **Only after step 6 below** (the owner has opened the app once): you run
+    `npm run cf:telegram -- https://<name>.<subdomain>.workers.dev`. It creates the webhook secret,
+    registers the bot webhook and the **Open** menu button, and prints the bot username. Doing it last
+    means a stranger who finds the bot first can't become the owner. If it fails with 500
+    `NOT_CONFIGURED`, B6 wasn't done.
 
 ### Both platforms
 

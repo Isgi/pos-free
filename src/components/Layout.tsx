@@ -44,7 +44,7 @@ export function BottomBar({ children }: { children: ReactNode }) {
 
 export function Loading() {
   return (
-    <div className="flex justify-center py-16 text-primary" aria-label={t('common.loading')}>
+    <div className="flex justify-center py-16 text-primary" role="status" aria-label={t('common.loading')}>
       <Loader2 className="size-8 animate-spin" />
     </div>
   )

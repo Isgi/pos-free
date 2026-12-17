@@ -55,11 +55,12 @@ export default function History() {
       <Page>
         {loading && !data ? <Loading /> : error ? <ErrorBox error={error} onRetry={reload} /> : sales.length === 0 ? <Empty text={t('history.empty')} /> : (
           <>
-            {[...groups].map(([day, list]) => (
+            {[...groups].map(([day, list], index, all) => (
               <section key={day} className="mb-4">
                 <div className="mb-3 flex justify-between text-xs">
                   <span>{day}</span>
-                  <b>{money(list.reduce((a, s) => a + s.total, 0))}</b>
+                  {/* The last day may continue on the next page: a partial total would look final. */}
+                  {(done || sales.length < 30 || index < all.length - 1) && <b>{money(list.reduce((a, s) => a + s.total, 0))}</b>}
                 </div>
                 <div className="flex flex-col gap-3">
                   {list.map((s) => (

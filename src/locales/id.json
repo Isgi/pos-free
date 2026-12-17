@@ -78,7 +78,7 @@
   "cart.items": "{n} barang",
   "cart.total": "Total",
   "cart.subtotal": "Subtotal",
-  "cart.discount": "Diskon (Rp)",
+  "cart.discount": "Diskon",
   "cart.empty": "Keranjang masih kosong.",
   "cart.addProducts": "Tambah produk",
   "cart.less": "Kurangi",
@@ -206,7 +206,7 @@
   "error.CHAT_NOT_ALLOWED": "Izinkan bot mengirim pesan (buka chat bot lalu tekan Start), lalu coba lagi.",
   "error.TOO_MANY_LINES": "Satu penjualan maksimal {max} jenis produk. Pecah menjadi dua penjualan.",
   "error.NETWORK": "Tidak ada koneksi internet. Periksa koneksi lalu coba lagi.",
-  "error.INVALID_INPUT": "Periksa lagi isian ({field}) lalu coba lagi.",
+  "error.INVALID_INPUT": "Periksa lagi isian lalu coba lagi.",
   "error.NOT_FOUND": "Data ini sudah tidak ada. Kembali lalu muat ulang.",
   "error.NO_USER": "Buka aplikasi ini dari Telegram.",
   "error.PRICE_CHANGED": "Harga berubah saat transaksi. Cek keranjang lalu bayar lagi.",
@@ -216,5 +216,10 @@
   "error.NOT_CONFIGURED": "Aplikasi belum selesai disiapkan (token bot belum diisi). Hubungi yang memasangnya.",
   "error.BAD_REQUEST": "Permintaan tidak dimengerti. Perbarui aplikasinya.",
   "error.UNSUPPORTED": "Perbarui aplikasi Telegram ke versi terbaru.",
-  "error.UNAUTHORIZED": "Sesi login habis atau aplikasi tidak dibuka dari Telegram. Tutup aplikasi lalu buka lagi dari bot."
+  "error.UNAUTHORIZED": "Sesi login habis atau aplikasi tidak dibuka dari Telegram. Tutup aplikasi lalu buka lagi dari bot.",
+  "staff.enableConfirm": "Aktifkan lagi akses {name}?",
+  "cart.quantity": "Jumlah {name}",
+  "cart.items.one": "1 barang",
+  "manage.itemCount.one": "1 item",
+  "report.salesCount.one": "1 transaksi"
 }
