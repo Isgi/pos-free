@@ -21,7 +21,7 @@ Lucide icons, `telegram-web-app.js` (loaded in `index.html`). No router library:
 | `categories` | `Categories.tsx` | `saveCategory`, `deleteCategory` | — |
 | `staff` | `Staff.tsx` | `listMembers`, `createInvite`, `updateMember` | — |
 | `printer` | `PrinterSettings.tsx` | — | — |
-| `store` | `StoreSettings.tsx` → `StoreForm.tsx` (incl. *Messages from the bot*: summary hour, low-stock level, backup) | `setupStore` | — |
+| `store` | `StoreSettings.tsx` → `StoreForm.tsx` (incl. *Messages from the bot*; time zone auto-detected from the phone on first setup, editable under *Advanced*) | `setupStore` | — |
 | `account` | `Account.tsx` | — | `21-account-tab` |
 | `/print` (outside Telegram, Chrome) | `PrintPage.tsx` | — | — |
 

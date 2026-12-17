@@ -130,7 +130,9 @@ Tell the user to close and reopen the Mini App.
 
 ## Change look (colors, font, logo, name)
 
-- Store name, address, logo, receipt footer, time zone: in the app → ☰ → Manage Store → Store settings.
+- Store name, address, logo, receipt footer: in the app → ☰ → Manage Store → Store settings. The time
+  zone is detected from the owner's phone at setup; change it under *Advanced* only if the store is
+  in another zone than that phone (wrong zone = sales on the wrong day, summary at the wrong hour).
 - Colors/fonts/radius/shadows: edit **only** `src/styles/theme.css` (`--brand`, `--brand-dark`,
   `--ink`, `--page`, …). Keep white text readable on `--brand`. Originals: `design/tokens.json`.
 - Preview: `npm run dev` and open the localhost URL (demo data, no Telegram needed). Then deploy.

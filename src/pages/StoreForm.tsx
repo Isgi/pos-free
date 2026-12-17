@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
 import { resizeImage } from '@/lib/image'
+import { deviceTzOffset, zoneLabel } from '../../tgcloud/lib/time.js'
 import { requestWriteAccess } from '@/lib/telegram'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -16,7 +17,8 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
   const { showError, toast } = useApp()
   const [f, setF] = useState({
     name: store?.name ?? '', address: store?.address ?? '', phone: store?.phone ?? '',
-    tzOffset: store?.tzOffset ?? 420, receiptFooter: store?.receiptFooter ?? '',
+    // New store: take the time zone from this phone; it can be changed under Advanced.
+    tzOffset: store?.tzOffset ?? deviceTzOffset(), receiptFooter: store?.receiptFooter ?? '',
     reportHour: store ? store.reportHour : 21, lowStockAt: store?.lowStockAt ?? 5,
     backupEnabled: store ? !!store.backupEnabled : true,
   })
@@ -40,10 +42,6 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
       <Field label={t('store.name')} value={f.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder={t('store.namePlaceholder')} />
       <Field label={t('store.address')} value={f.address} maxLength={200} onChange={(e) => set({ address: e.target.value })} />
       <Field label={t('store.phone')} value={f.phone} maxLength={30} inputMode="tel" onChange={(e) => set({ phone: e.target.value })} />
-      <p className="mb-2 text-base">{t('store.timezone')}</p>
-      <Choice value={String(f.tzOffset)} onChange={(v) => set({ tzOffset: Number(v) })} options={[
-        { value: '420', label: 'WIB' }, { value: '480', label: 'WITA' }, { value: '540', label: 'WIT' },
-      ]} />
       <Field label={t('store.receiptFooter')} value={f.receiptFooter} maxLength={200} onChange={(e) => set({ receiptFooter: e.target.value })} placeholder={t('store.receiptFooterPlaceholder')} />
       <div className="mb-6 flex items-center gap-3">
         <img src={shownLogo || '/logo.svg'} alt="" className="size-14 rounded-md bg-field object-cover" />
@@ -74,6 +72,14 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
         <Label htmlFor="backup" className="text-base font-normal">{t('notify.backup')}</Label>
         <Switch id="backup" checked={f.backupEnabled} disabled={f.reportHour === null} onCheckedChange={(v) => set({ backupEnabled: v })} />
       </div>
+      <details className="mb-6 text-sm">
+        <summary className="cursor-pointer">{t('store.advanced')} · {t('store.timezone')}: {zoneLabel(f.tzOffset)}</summary>
+        <p className="mt-3 mb-2 text-xs text-muted-foreground">{t('store.timezoneHint')}</p>
+        <Choice value={String(f.tzOffset)} onChange={(v) => set({ tzOffset: Number(v) })} options={[
+          ...[420, 480, 540].map((o) => ({ value: String(o), label: zoneLabel(o) })),
+          ...([420, 480, 540].includes(f.tzOffset) ? [] : [{ value: String(f.tzOffset), label: zoneLabel(f.tzOffset) }]),
+        ]} />
+      </details>
       <Button size="xl" disabled={busy || !f.name.trim()} onClick={save}>{submitLabel}</Button>
     </>
   )

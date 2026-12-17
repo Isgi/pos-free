@@ -198,6 +198,8 @@
   "store.namePlaceholder": "mis. Warung Bu Sri",
   "store.address": "Alamat",
   "store.phone": "Telepon",
+  "store.advanced": "Lanjutan",
+  "store.timezoneHint": "Diatur otomatis dari jam HP ini. Ubah hanya jika toko berada di zona waktu yang berbeda dengan HP ini.",
   "store.timezone": "Zona waktu",
   "store.receiptFooter": "Tulisan di bawah struk",
   "store.receiptFooterPlaceholder": "mis. Terima kasih, datang lagi ya!",

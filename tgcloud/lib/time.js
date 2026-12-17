@@ -30,3 +30,17 @@ export function previousDays(dateStr, days) {
   const end = Date.parse(`${dateStr}T00:00:00Z`) / 1000;
   return Array.from({ length: days }, (_, i) => localDate(end - (days - 1 - i) * DAY, 0));
 }
+
+// Minutes east of UTC for this device right now (WIB = 420). Clamped to the range setupStore accepts.
+export function deviceTzOffset(date = new Date()) {
+  return Math.max(-720, Math.min(840, -date.getTimezoneOffset()));
+}
+
+// "WIB", "WITA", "WIT", or "UTC+5:30" for other offsets.
+export function zoneLabel(tzOffset) {
+  const named = { 420: 'WIB', 480: 'WITA', 540: 'WIT' }[tzOffset];
+  if (named) return named;
+  const sign = tzOffset < 0 ? '-' : '+';
+  const abs = Math.abs(tzOffset);
+  return `UTC${sign}${Math.floor(abs / 60)}${abs % 60 ? `:${String(abs % 60).padStart(2, '0')}` : ''}`;
+}

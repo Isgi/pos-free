@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { can, invitableRoles, ROLES } from '../tgcloud/lib/permissions.js';
 import { computeTotals, formatMoney, changeDue } from '../tgcloud/lib/money.js';
-import { dayRange, localDate, localDateTime, previousDays } from '../tgcloud/lib/time.js';
+import { dayRange, localDate, localDateTime, previousDays, deviceTzOffset, zoneLabel } from '../tgcloud/lib/time.js';
 import { receiptLines, receiptText } from '../tgcloud/lib/receipt.js';
 
 describe('permissions', () => {
@@ -54,6 +54,15 @@ describe('time', () => {
     expect(localDateTime(start, 420)).toBe('2026-12-17 00:00');
     expect(previousDays('2026-03-02', 3)).toEqual(['2026-02-28', '2026-03-01', '2026-03-02']);
     for (const bad of ['2026-13-01', '2026-02-31', '17-12-2026', '']) expect(() => dayRange(bad, 420), bad).toThrow(/real date/);
+  });
+});
+
+describe('time zone detection', () => {
+  it('reads the phone offset and names Indonesian zones', () => {
+    expect(deviceTzOffset({ getTimezoneOffset: () => -420 })).toBe(420);
+    expect(deviceTzOffset({ getTimezoneOffset: () => -480 })).toBe(480);
+    expect(deviceTzOffset({ getTimezoneOffset: () => 900 })).toBe(-720); // clamped
+    expect([420, 480, 540, 330, -300, 0].map(zoneLabel)).toEqual(['WIB', 'WITA', 'WIT', 'UTC+5:30', 'UTC-5', 'UTC+0']);
   });
 });
 

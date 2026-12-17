@@ -198,6 +198,8 @@
   "store.namePlaceholder": "e.g. Warung Bu Sri",
   "store.address": "Address",
   "store.phone": "Phone",
+  "store.advanced": "Advanced",
+  "store.timezoneHint": "Set automatically from this phone. Change it only if the store is in another time zone than this phone.",
   "store.timezone": "Time zone",
   "store.receiptFooter": "Receipt footer",
   "store.receiptFooterPlaceholder": "e.g. Thank you, come again!",
