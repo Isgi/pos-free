@@ -1,0 +1,114 @@
+// Bluetooth Low Energy (BLE) thermal printer support via Web Bluetooth.
+//
+// Where it works:
+// - Chrome on Android: yes.
+// - Inside Telegram on Android: only if Telegram's WebView exposes navigator.bluetooth
+//   (often it does not). Then we open the /print page in Chrome instead (see choosePrintPath).
+// - iPhone/iPad: no Web Bluetooth at all → the bot sends the receipt to the chat.
+
+import { chunk, encodeReceipt, type ReceiptLine } from './escpos'
+import { isIOS } from './telegram'
+
+// Service UUIDs used by common cheap ESC/POS BLE printers.
+export const KNOWN_SERVICES = [
+  '000018f0-0000-1000-8000-00805f9b34fb',
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '0000ff00-0000-1000-8000-00805f9b34fb',
+  '0000fff0-0000-1000-8000-00805f9b34fb',
+  '0000ffe0-0000-1000-8000-00805f9b34fb',
+]
+
+export interface PrinterSettings { paper: 58 | 80; customService: string; lastDeviceName: string | null }
+
+const KEY = 'printer'
+export function loadPrinterSettings(): PrinterSettings {
+  try {
+    return { paper: 58, customService: '', lastDeviceName: null, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+  } catch {
+    return { paper: 58, customService: '', lastDeviceName: null }
+  }
+}
+export function savePrinterSettings(s: PrinterSettings) {
+  localStorage.setItem(KEY, JSON.stringify(s))
+}
+
+export const bleAvailable = () => typeof navigator !== 'undefined' && !!navigator.bluetooth
+
+export type PrintPath = 'ble' | 'chrome' | 'chat'
+// 'ble' = print right here; 'chrome' = open the print page in Chrome (Android); 'chat' = bot message.
+export function choosePrintPath(): PrintPath {
+  if (bleAvailable()) return 'ble'
+  if (!isIOS && /Android/i.test(navigator.userAgent)) return 'chrome'
+  return 'chat'
+}
+
+let connected: { device: BluetoothDevice; characteristic: BluetoothRemoteGATTCharacteristic } | null = null
+
+function serviceList(custom: string) {
+  const extra = custom.trim().toLowerCase()
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(extra) ? [...KNOWN_SERVICES, extra] : KNOWN_SERVICES
+}
+
+async function findWritable(server: BluetoothRemoteGATTServer, services: string[]) {
+  for (const uuid of services) {
+    let service: BluetoothRemoteGATTService
+    try {
+      service = await server.getPrimaryService(uuid)
+    } catch {
+      continue
+    }
+    for (const c of await service.getCharacteristics()) {
+      if (c.properties.writeWithoutResponse || c.properties.write) return c
+    }
+  }
+  return null
+}
+
+// Must be called from a tap (browser rule). Shows the system device picker.
+export async function connectPrinter(settings: PrinterSettings) {
+  if (!bleAvailable()) throw new Error('BLUETOOTH_UNAVAILABLE')
+  const services = serviceList(settings.customService)
+  const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: services })
+  const server = await device.gatt!.connect()
+  const characteristic = await findWritable(server, services)
+  if (!characteristic) {
+    server.disconnect()
+    throw new Error('NO_WRITABLE_CHARACTERISTIC')
+  }
+  connected = { device, characteristic }
+  savePrinterSettings({ ...settings, lastDeviceName: device.name ?? 'Printer' })
+  return device.name ?? 'Printer'
+}
+
+export function connectedPrinterName() {
+  return connected?.device.gatt?.connected ? connected.device.name ?? 'Printer' : null
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+export async function printLines(lines: ReceiptLine[], settings: PrinterSettings) {
+  if (!connected?.device.gatt?.connected) await connectPrinter(settings)
+  const c = connected!.characteristic
+  for (const part of chunk(encodeReceipt(lines))) {
+    if (c.properties.writeWithoutResponse) await c.writeValueWithoutResponse(part)
+    else await c.writeValueWithResponse(part)
+    await pause(20) // let slow printers keep up
+  }
+}
+
+// The /print page receives the lines in the URL hash (never sent to any server).
+export function printPageUrl(lines: ReceiptLine[]) {
+  const json = JSON.stringify(lines)
+  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)))
+  return `${location.origin}/print#${b64}`
+}
+export function linesFromHash(hash: string): ReceiptLine[] | null {
+  try {
+    const bytes = Uint8Array.from(atob(hash.replace(/^#/, '')), (c) => c.charCodeAt(0))
+    const lines = JSON.parse(new TextDecoder().decode(bytes))
+    return Array.isArray(lines) ? lines : null
+  } catch {
+    return null
+  }
+}

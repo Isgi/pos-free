@@ -1,0 +1,30 @@
+import { db, kv } from 'sdk';
+import { sql } from 'sdk/db';
+import { now } from './util.js';
+import { getMember } from './auth.js';
+
+export async function getStore() {
+  return db.get(sql`
+    SELECT id, name, address, phone, currency, tz_offset AS tzOffset, logo,
+           receipt_footer AS receiptFooter, created_at AS createdAt
+    FROM store WHERE id = 1`);
+}
+
+// The first person to open the Mini App becomes the owner. kv.add is atomic, so
+// two people opening at the same moment can't both win.
+export async function claimOwnerIfFree(userId) {
+  const won = await kv.add('store:owner', userId);
+  const owner = won ? userId : await kv.get('store:owner', { consistent: true });
+  if (owner !== userId) return null;
+  await db.run(sql`
+    INSERT INTO members (user_id, role, status, created_at)
+    VALUES (${userId}, 'owner', 'active', ${now()})
+    ON CONFLICT (user_id) DO NOTHING`);
+  return getMember(userId);
+}
+
+let botUsername = null;
+export async function getBotUsername(api) {
+  if (!botUsername) botUsername = (await api.getMe()).username;
+  return botUsername;
+}

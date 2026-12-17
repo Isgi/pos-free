@@ -1,0 +1,28 @@
+import { api, BotApiError } from 'sdk';
+import { endpoint, fail } from '../lib/auth.js';
+import { can } from '../lib/permissions.js';
+import { getSaleDetail } from '../lib/sales.js';
+import { getStore } from '../lib/store.js';
+import { receiptLines, receiptText } from '../lib/receipt.js';
+import { int } from '../lib/validate.js';
+
+// Sends the receipt to the caller's private chat with the bot
+// (used on iPhone and wherever Bluetooth printing isn't available).
+export default endpoint('receipt.send', async (input, { user, member }) => {
+  const id = int(input, 'id', { required: true, min: 1 });
+  const sale = await getSaleDetail(id);
+  if (!sale || (sale.cashierId !== user.id && !can(member, 'sale.readAll'))) throw fail('NOT_FOUND', 'Sale not found');
+  const store = await getStore();
+  const text = receiptText(receiptLines({ store, sale, items: sale.items, payments: sale.payments, cashierName: sale.cashierName }, 32), 32);
+  const escaped = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  try {
+    await api.sendMessage({ chat_id: user.id, text: `<pre>${escaped}</pre>`, parse_mode: 'HTML' });
+  } catch (e) {
+    // 403: the user hasn't allowed the bot to message them yet.
+    if (e instanceof BotApiError && (e.code === 403 || e.code === 400)) {
+      throw fail('CHAT_NOT_ALLOWED', 'Allow the bot to send you messages, then try again');
+    }
+    throw e;
+  }
+  return { sent: true };
+});

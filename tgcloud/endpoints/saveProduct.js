@@ -1,0 +1,39 @@
+import { db } from 'sdk';
+import { sql } from 'sdk/db';
+import { endpoint, fail } from '../lib/auth.js';
+import { PRODUCT_COLUMNS, parseProduct } from '../lib/catalog.js';
+import { num } from '../lib/validate.js';
+import { changeStock } from '../lib/stock.js';
+import { now } from '../lib/util.js';
+
+// Creates (no id) or updates a product. Stock is changed only via adjustStock,
+// except `initialStock` on create, which is recorded as a purchase movement.
+export default endpoint('catalog.write', async (input, { user }) => {
+  const p = parseProduct(input);
+  if (p.categoryId) {
+    const cat = await db.get(sql`SELECT id FROM categories WHERE id = ${p.categoryId} AND is_active = 1`);
+    if (!cat) throw fail('INVALID_INPUT', 'Category not found', { field: 'categoryId' });
+  }
+  const t = now();
+  let id = p.id;
+  if (id) {
+    const res = await db.run(sql`
+      UPDATE products SET category_id = ${p.categoryId}, name = ${p.name}, sku = ${p.sku}, barcode = ${p.barcode},
+        price = ${p.price}, cost_price = ${p.costPrice}, unit = ${p.unit}, track_stock = ${p.trackStock ? 1 : 0},
+        image = CASE WHEN ${p.keepImage ? 1 : 0} = 1 THEN image ELSE ${p.image} END, updated_at = ${t}
+      WHERE id = ${id} AND is_active = 1`);
+    if (!res.rowsAffected) throw fail('NOT_FOUND', 'Product not found');
+  } else {
+    const res = await db.run(sql`
+      INSERT INTO products (category_id, name, sku, barcode, price, cost_price, unit, image, track_stock, stock, created_at, updated_at)
+      VALUES (${p.categoryId}, ${p.name}, ${p.sku}, ${p.barcode}, ${p.price}, ${p.costPrice}, ${p.unit}, ${p.image},
+              ${p.trackStock ? 1 : 0}, 0, ${t}, ${t})
+      RETURNING id`);
+    id = res.rows[0].id;
+    const initialStock = num(input, 'initialStock', { min: 0, max: 1e7 }) ?? 0;
+    if (initialStock > 0) {
+      await changeStock({ productId: id, delta: initialStock, type: 'purchase', userId: user.id, note: 'Initial stock' });
+    }
+  }
+  return db.get(sql`SELECT ${PRODUCT_COLUMNS} FROM products WHERE id = ${id}`);
+});

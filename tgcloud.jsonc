@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json",
+  // Background jobs (cron is UTC). This block is the full set of schedules.
+  "schedules": {
+    // Gives stock back for checkouts that crashed half-way (see tgcloud/lib/sales.js).
+    "reconcile-pending": { "task": "reconcilePending", "cron": "*/10 * * * *" }
+  },
+  "static": {
+    // The Mini App's build output (npm run build → dist/).
+    "source": "dist",
+    // Serve index.html for unknown paths (client-side routing).
+    "spa": true,
+    // Vite's content-hashed files can be cached for a year.
+    "immutable": ["/assets/*"]
+  }
+}

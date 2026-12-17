@@ -1,0 +1,67 @@
+/*
+ * THEME — the only file you need to edit to restyle the app.
+ *
+ * Values come from the MokPOS design (design/tokens.json).
+ * Change a color below, save, and redeploy (npm run deploy).
+ * Colors can be any CSS color: #1A72DD, rgb(26 114 221), etc.
+ */
+:root {
+  /* Brand */
+  --brand: #1a72dd;               /* main blue: titles, prices, buttons */
+  --brand-dark: #0d62ca;          /* second stop of the button gradient */
+  --brand-gradient: linear-gradient(190deg, var(--brand) -16%, var(--brand-dark) 88%);
+  --brand-foreground: #ffffff;    /* text on top of brand color */
+
+  /* Text */
+  --ink: #2a3256;                 /* main text (navy) */
+  --ink-muted: rgb(42 50 86 / 0.5);
+
+  /* Surfaces */
+  --page: #f7f8fa;                /* page background */
+  --surface: #ffffff;             /* cards, header, bottom nav */
+  --field: #f2f2f2;               /* filled input background */
+  --line: #e5e5e5;                /* dividers */
+  --disabled: #bccde3;
+
+  /* Status */
+  --danger: #eb2f2f;
+  --chart-a: var(--brand);
+  --chart-b: #eb5757;
+  --chart-c: #6fcfde;
+  --track: #d1d5de;
+  --success-gradient: linear-gradient(180deg, #2349b9 0%, #1a8fd6 100%);
+
+  /* Shape */
+  --radius: 0.875rem;             /* 14px: inputs, big buttons */
+  --radius-card: 1.25rem;         /* 20px: cards */
+  --radius-small: 0.3125rem;      /* 5px: keypad, small buttons */
+
+  /* Shadows */
+  --shadow-header: 0 6px 20px 0 rgb(0 0 0 / 0.06);
+  --shadow-card: 0 25px 40px 0 rgb(0 0 0 / 0.03);
+  --shadow-image: 0 16px 32px 0 rgb(0 0 0 / 0.08);
+  --shadow-nav: 0 -3px 40px 0 rgb(0 0 0 / 0.03);
+
+  /* Font (loaded in src/index.css) */
+  --font-app: 'Rubik', system-ui, sans-serif;
+
+  /* shadcn/ui mapping — usually no need to touch */
+  --background: var(--page);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: var(--line);
+  --secondary-foreground: var(--ink);
+  --muted: var(--field);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--field);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--brand);
+}
