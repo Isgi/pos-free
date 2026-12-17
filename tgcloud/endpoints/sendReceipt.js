@@ -22,7 +22,10 @@ export default endpoint('receipt.send', async (input, { user, member }) => {
     if (e instanceof BotApiError && (e.code === 403 || e.code === 400)) {
       throw fail('CHAT_NOT_ALLOWED', 'Allow the bot to send you messages, then try again');
     }
-    throw e;
+    // Telegram down, rate limited (429), or the bot token is wrong (401): a clear message
+    // for the cashier instead of a generic server error; the details go to the logs.
+    console.error(`sendReceipt: Telegram refused: ${e.code ?? ''} ${e.description ?? e.message}`);
+    throw fail('TELEGRAM_UNAVAILABLE', 'Telegram could not deliver the message right now. Try again in a moment.');
   }
   return { sent: true };
 });

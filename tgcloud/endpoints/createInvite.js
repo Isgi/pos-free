@@ -13,10 +13,16 @@ export default endpoint('staff.invite', async (input, { user, member }) => {
   if (!invitableRoles(member).includes(role)) throw fail('FORBIDDEN', 'You cannot invite this role');
   const token = randomToken();
   const expiresAt = now() + TTL;
+  let bot;
+  try {
+    bot = await getBotUsername(api);
+  } catch (e) {
+    console.error(`createInvite: getMe failed: ${e.code ?? ''} ${e.description ?? e.message}`);
+    throw fail('TELEGRAM_UNAVAILABLE', 'Telegram could not be reached right now. Try again in a moment.');
+  }
   await db.run(sql`
     INSERT INTO invites (token, role, created_by, expires_at, created_at)
     VALUES (${token}, ${role}, ${user.id}, ${expiresAt}, ${now()})`);
-  const bot = await getBotUsername(api);
   // Opens the bot's Main Mini App with start_param = inv_<token>.
   return { token, role, expiresAt, link: `https://t.me/${bot}?startapp=inv_${token}` };
 });

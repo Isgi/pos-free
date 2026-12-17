@@ -16,6 +16,7 @@ export function detectLang(code = telegramUser?.language_code ?? globalThis.navi
 
 const saved = globalThis.localStorage?.getItem('lang')
 let current: Lang = saved === 'en' || saved === 'id' ? saved : detectLang()
+if (typeof document !== 'undefined') document.documentElement.lang = current // not only after a manual switch
 const listeners = new Set<() => void>()
 
 export function setLang(lang: Lang) {

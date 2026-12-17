@@ -30,6 +30,8 @@ export async function ownerIds() {
 }
 
 let botUsername = null;
+// Tests start every case without the cached bot name.
+export function clearBotUsername() { botUsername = null; }
 export async function getBotUsername(api) {
   if (!botUsername) botUsername = (await api.getMe()).username;
   return botUsername;

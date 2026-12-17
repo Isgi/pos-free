@@ -26,6 +26,7 @@ same `CODE` (`fail('CODE'` in `tgcloud/`) to find where it is thrown.
 | `INVITE_INVALID` | used or older than 24 h | make a new link |
 | Bot doesn't answer messages (Cloudflare) | webhook missing/secret changed | `npm run cf:telegram -- <url>` |
 | Receipt "send to chat" fails, `CHAT_NOT_ALLOWED` | user never started the bot | open the bot chat, press Start |
+| `TELEGRAM_UNAVAILABLE` on receipts or invite links | Telegram down / rate limited, or **wrong `BOT_TOKEN`** (Bot API 401, see `wrangler tail` for `Telegram refused: 401`) | wait; if it persists on Cloudflare re-set the secret: `npx wrangler secret put BOT_TOKEN` |
 | No daily summary / backup / low-stock alert | owner never started the bot; `report_hour` off; hour not reached (store local time); already sent today | owner presses Start in the bot chat; check Store settings → *Messages from the bot*; logs: `notify owner … failed`. Cloudflare re-send today: `npx wrangler d1 execute DB --remote --command "DELETE FROM kv_store WHERE key LIKE 'daily:%'"` |
 | `/laporan` says only owner/admin | sender is a cashier or not a member | expected; owner/admin only |
 | Bot commands don't show in the menu | menu registered once on first message | send any message to the bot; Cloudflare: `DELETE FROM kv_store WHERE key = 'bot:commands:v1'` |

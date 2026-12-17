@@ -211,6 +211,10 @@
   "error.NO_USER": "Please open this app from Telegram.",
   "error.PRICE_CHANGED": "Prices changed while you were selling. Check the cart and pay again.",
   "error.TOO_LARGE": "This photo is too big. Choose another one.",
+  "error.INTERNAL": "The server had a problem. Please try again.",
+  "error.TELEGRAM_UNAVAILABLE": "Telegram could not be reached right now. Please try again in a moment.",
+  "error.NOT_CONFIGURED": "The app is not fully set up yet (bot token missing). Ask whoever installed it.",
+  "error.BAD_REQUEST": "The request was not understood. Please update the app.",
   "error.UNSUPPORTED": "Please update Telegram to the latest version.",
-  "error.UNAUTHORIZED": "Please open this app from Telegram."
+  "error.UNAUTHORIZED": "Your login expired or the app was not opened from Telegram. Close the app and open it again from the bot."
 }

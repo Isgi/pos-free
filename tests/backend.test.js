@@ -18,6 +18,7 @@ import * as getSale from '../tgcloud/endpoints/getSale.js';
 import * as dailyReport from '../tgcloud/endpoints/dailyReport.js';
 import * as sendReceipt from '../tgcloud/endpoints/sendReceipt.js';
 import { rollbackStalePending } from '../tgcloud/lib/sales.js';
+import { clearBotUsername } from '../tgcloud/lib/store.js';
 
 const OWNER = tg(100);
 const CASHIER = tg(200);
@@ -264,5 +265,25 @@ describe('history, report, receipt', () => {
     expect(msg.params.text).toContain('Rp 15.000');
     apiBehavior.sendMessage = () => ({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' });
     expect((await call(sendReceipt, { id: s.result.id }, OWNER)).code).toBe('CHAT_NOT_ALLOWED');
+  });
+});
+
+describe('Telegram failures', () => {
+  beforeEach(ownerWithStore);
+
+  it('receipts: a Telegram outage or a wrong bot token is a clear error, not "internal error"', async () => {
+    const kopi = await product({ initialStock: 5 });
+    const s = await call(checkout, sale([{ productId: kopi.id, quantity: 1 }]), OWNER);
+    for (const code of [401, 429, 502]) {
+      apiBehavior.sendMessage = () => ({ ok: false, error_code: code, description: 'Unauthorized' });
+      expect((await call(sendReceipt, { id: s.result.id }, OWNER)).code).toBe('TELEGRAM_UNAVAILABLE');
+    }
+  });
+
+  it('invite links: no orphan invite is left when Telegram cannot be reached', async () => {
+    clearBotUsername();
+    apiBehavior.getMe = () => ({ ok: false, error_code: 401, description: 'Unauthorized' });
+    expect((await call(createInvite, { role: 'cashier' }, OWNER)).code).toBe('TELEGRAM_UNAVAILABLE');
+    expect((await db.get(sql`SELECT count(*) AS n FROM invites`)).n).toBe(0);
   });
 });

@@ -24,6 +24,8 @@ describe('error codes', () => {
       ...[...source.matchAll(/code:\s*'([A-Z_]+)'/g)].map((m) => m[1]),
     ])
     expect(codes.size).toBeGreaterThan(5)
+    // Codes the platform / Worker / front-end produce themselves.
+    for (const c of ['INTERNAL', 'UNAUTHORIZED', 'NETWORK', 'UNSUPPORTED', 'NOT_CONFIGURED', 'BAD_REQUEST']) codes.add(c)
     const missing = [...codes].filter((c) => !(`error.${c}` in en))
     expect(missing).toEqual([])
   })

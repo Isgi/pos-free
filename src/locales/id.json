@@ -211,6 +211,10 @@
   "error.NO_USER": "Buka aplikasi ini dari Telegram.",
   "error.PRICE_CHANGED": "Harga berubah saat transaksi. Cek keranjang lalu bayar lagi.",
   "error.TOO_LARGE": "Foto terlalu besar. Pilih foto lain.",
+  "error.INTERNAL": "Server sedang bermasalah. Silakan coba lagi.",
+  "error.TELEGRAM_UNAVAILABLE": "Telegram tidak bisa dihubungi sekarang. Coba lagi sebentar lagi.",
+  "error.NOT_CONFIGURED": "Aplikasi belum selesai disiapkan (token bot belum diisi). Hubungi yang memasangnya.",
+  "error.BAD_REQUEST": "Permintaan tidak dimengerti. Perbarui aplikasinya.",
   "error.UNSUPPORTED": "Perbarui aplikasi Telegram ke versi terbaru.",
-  "error.UNAUTHORIZED": "Buka aplikasi ini dari Telegram."
+  "error.UNAUTHORIZED": "Sesi login habis atau aplikasi tidak dibuka dari Telegram. Tutup aplikasi lalu buka lagi dari bot."
 }

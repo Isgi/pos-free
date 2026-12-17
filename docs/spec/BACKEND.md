@@ -25,7 +25,7 @@ Input is a JSON object; money is whole rupiah (integer); times are unix seconds.
 | `ping` | — | `{}` | `{ ok, time, webCrypto }` | |
 | `me` | any | `{}` | `{ user, member, store, permissions, invitableRoles, needsSetup }`; first caller becomes owner | `NO_USER` |
 | `setupStore` | store.update | `name`*, `address`, `phone`, `tzOffset` (min, WIB 420), `receiptFooter`, `logo` (data URL / `null` remove / omit keep), `reportHour` (0–23 local, `null` = off), `lowStockAt` (0 = off), `backupEnabled` | store | `INVALID_INPUT` |
-| `createInvite` | staff.invite | `role` (`admin`\|`cashier`) | `{ token, role, expiresAt, link }` | `FORBIDDEN` |
+| `createInvite` | staff.invite | `role` (`admin`\|`cashier`) | `{ token, role, expiresAt, link }` | `FORBIDDEN`, `TELEGRAM_UNAVAILABLE` |
 | `redeemInvite` | any | `token` or launch `start_param` `inv_<token>` | member (link must be unused, < 24 h, made by an active owner/admin) | `INVITE_INVALID`, `FORBIDDEN` (caller was turned off) |
 | `listMembers` | staff.read | `{}` | members with name/username | |
 | `updateMember` | staff.manage | `userId`*, `role`, `status` | member; turning off / demoting deletes their unused invites | `FORBIDDEN` (self/owner), `NOT_FOUND` |
@@ -41,7 +41,7 @@ Input is a JSON object; money is whole rupiah (integer); times are unix seconds.
 | `listSales` | sale.create | `from`, `to`, `before` | 30 completed sales (cashier: own only) | |
 | `getSale` | sale.create | `id`* | sale detail (cashier: own only) | `NOT_FOUND` |
 | `dailyReport` | report.read | `date` (`YYYY-MM-DD`, store local) | totals, `byMethod`, `topProducts`, `week` | `INVALID_INPUT` |
-| `sendReceipt` | receipt.send | `id`* | `{ sent }` (bot message to the caller) | `NOT_FOUND`, `CHAT_NOT_ALLOWED` |
+| `sendReceipt` | receipt.send | `id`* | `{ sent }` (bot message to the caller) | `NOT_FOUND`, `CHAT_NOT_ALLOWED`, `TELEGRAM_UNAVAILABLE` |
 
 `*` = required. Platform-level errors: `UNAUTHORIZED` (no/old/forged init data), `INTERNAL`.
 Cloudflare only: `NOT_CONFIGURED` (secret `BOT_TOKEN` missing), `BAD_REQUEST`, `NOT_FOUND` (unknown endpoint).
