@@ -186,7 +186,7 @@
   "home.added": "Sudah ada di layar utama ✓",
   "home.dismiss": "Sembunyikan",
   "notify.title": "Pesan dari bot",
-  "notify.hint": "Dikirim ke chat Telegram pemilik.",
+  "notify.hint": "Dikirim ke chat Telegram pemilik. Ringkasan mencakup hari itu sampai jam tersebut.",
   "notify.reportHour": "Ringkasan harian dan backup jam",
   "notify.off": "Mati",
   "notify.lowStockAt": "Peringatan stok menipis di",

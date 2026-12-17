@@ -179,3 +179,54 @@ describe('backup restore', () => {
     expect(() => backupToSql({ app: 'other' })).toThrow();
   });
 });
+
+describe('audit 2 regressions', () => {
+  it('daily summary is retried (not lost) when Telegram is temporarily down', async () => {
+    await ownerWithStore({ reportHour: 0 });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T14:05:00Z'));
+    apiBehavior.sendMessage = () => ({ ok: false, error_code: 502, description: 'Bad Gateway' });
+    expect(await dailyJobs()).toBe('summary');
+    delete apiBehavior.sendMessage;
+    expect(await dailyJobs()).toBe('summary'); // claim was released → sent now
+    expect(calls('sendMessage').at(-1).params.text).toContain('2026-12-17');
+    expect(await dailyJobs()).toBe('backup');
+  });
+
+  it('does not retry all day when the owner never started the bot (403)', async () => {
+    await ownerWithStore({ reportHour: 0 });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T14:05:00Z'));
+    apiBehavior.sendMessage = () => ({ ok: false, error_code: 403, description: 'Forbidden' });
+    expect(await dailyJobs()).toBe('summary');
+    expect(await dailyJobs()).toBe('backup'); // moved on, summary is not retried
+  });
+
+  it('a failing report query gives the claim back and the error surfaces', async () => {
+    await ownerWithStore({ reportHour: 0 });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T14:05:00Z'));
+    const env = (await import('../cloudflare/sdk/env.js')).getEnv();
+    const prepare = env.DB.prepare.bind(env.DB);
+    env.DB.prepare = (text) => { if (text.includes('FROM sale_items')) throw new Error('D1 is down'); return prepare(text); };
+    await expect(dailyJobs()).rejects.toThrow('D1 is down');
+    env.DB.prepare = prepare;
+    expect(await dailyJobs()).toBe('summary');
+  });
+
+  it('answers the button even when editing the message fails', async () => {
+    await ownerWithStore();
+    apiBehavior.editMessageText = () => ({ ok: false, error_code: 400, description: 'Bad Request: message to edit not found' });
+    await expect(onButton({ id: 'q9', from: { id: 100 }, data: 'rep:2026-12-16', message: { chat: { id: 100 }, message_id: 5 } })).rejects.toBeTruthy();
+    expect(calls('answerCallbackQuery').at(-1).params).toEqual({ callback_query_id: 'q9' });
+  });
+
+  it('registers the command menu again after a failure', async () => {
+    await ownerWithStore();
+    apiBehavior.setMyCommands = () => ({ ok: false, error_code: 500, description: 'oops' });
+    await onMessage(msg('/help'));
+    delete apiBehavior.setMyCommands;
+    await onMessage(msg('/help'));
+    expect(calls('setMyCommands').filter((c) => c.params.commands)).toHaveLength(4); // 2 failed + 2 ok
+  });
+});

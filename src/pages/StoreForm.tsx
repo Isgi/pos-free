@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Field } from '@/components/Field'
+import { DecimalField, Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
@@ -32,7 +32,7 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
     try {
       const saved = await api.setupStore({ ...f, ...(logo !== undefined ? { logo } : {}) })
       // Summaries, alerts and backups arrive as bot messages: ask once for permission.
-      if (f.reportHour !== null || f.lowStockAt > 0) await requestWriteAccess()
+      if (f.reportHour !== null || f.lowStockAt > 0) void requestWriteAccess()
       onSaved(saved)
     } catch (e) { showError(e) } finally { setBusy(false) }
   }
@@ -67,7 +67,7 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
           </SelectContent>
         </Select>
       </div>
-      <Field label={t('notify.lowStockAt')} hint={t('notify.lowStockHint')} inputMode="decimal" value={String(f.lowStockAt)} onChange={(e) => set({ lowStockAt: Math.max(0, Number(e.target.value.replace(',', '.')) || 0) })} />
+      <DecimalField label={t('notify.lowStockAt')} hint={t('notify.lowStockHint')} value={f.lowStockAt} onChange={(v) => set({ lowStockAt: v ?? 0 })} />
       <div className="mb-6 flex items-center justify-between gap-4">
         <Label htmlFor="backup" className="text-base font-normal">{t('notify.backup')}</Label>
         <Switch id="backup" checked={f.backupEnabled} disabled={f.reportHour === null} onCheckedChange={(v) => set({ backupEnabled: v })} />

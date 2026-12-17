@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -47,5 +47,26 @@ export function Choice<T extends string>({ value, options, onChange }: { value: 
         </button>
       ))}
     </div>
+  )
+}
+
+// Number input that lets you type "0", "0,5" or "2." on the way to a decimal.
+// Keeps its own text; reports the parsed number (null when empty/invalid) on every change.
+export function DecimalField({ label, value, onChange, hint, ...rest }: { label: string; value: number | null; onChange(v: number | null): void; hint?: string; placeholder?: string }) {
+  const [text, setText] = useState(value === null ? '' : String(value))
+  return (
+    <Field
+      label={label}
+      hint={hint}
+      inputMode="decimal"
+      value={text}
+      onChange={(e) => {
+        const cleaned = e.target.value.replace(',', '.').replace(/[^0-9.]/g, '').replace(/^(\d*\.\d*)\..*$/, '$1')
+        setText(cleaned)
+        const n = Number(cleaned)
+        onChange(cleaned === '' || Number.isNaN(n) ? null : Math.min(n, 1e7))
+      }}
+      {...rest}
+    />
   )
 }

@@ -5,7 +5,7 @@ import { localDateTime } from '../../tgcloud/lib/time.js'
 import { formatMoney } from '../../tgcloud/lib/money.js'
 import { ApiError } from './api'
 import { t } from './i18n'
-import { onBackButton } from './telegram'
+import { onBackButton, startParam } from './telegram'
 import type { Me } from './types'
 
 export type Screen =
@@ -44,7 +44,8 @@ export function errorMessage(e: unknown) {
 
 export function AppProvider({ initial, children }: { initial: Me; children: ReactNode }) {
   const [me, setMe] = useState(initial)
-  const [stack, setStack] = useState<Screen[]>([{ name: 'cashier' }])
+  // t.me/<bot>?startapp=report (button under /laporan) opens the Report screen for owners/admins.
+  const [stack, setStack] = useState<Screen[]>(() => [{ name: 'cashier' }, ...(startParam === 'report' && initial.permissions.includes('report.read') ? [{ name: 'report' } as Screen] : [])])
   const [toastState, setToast] = useState<{ message: string; kind: 'info' | 'error' } | null>(null)
 
   const screen = stack[stack.length - 1]

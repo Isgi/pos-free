@@ -70,7 +70,8 @@ export function onBackButton(show: boolean, cb: () => void) {
 
 export function requestWriteAccess(): Promise<boolean> {
   return new Promise((resolve) => {
-    if (!webApp?.requestWriteAccess) return resolve(false)
+    // Before Telegram 6.9 the method exists but never calls back.
+    if (!webApp?.requestWriteAccess || !webApp.isVersionAtLeast?.('6.9')) return resolve(false)
     webApp.requestWriteAccess((granted) => resolve(granted))
   })
 }

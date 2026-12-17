@@ -98,9 +98,10 @@ export default {
   async scheduled(_event, env, ctx) {
     setEnv(env);
     // Same order as on Telegram Serverless: rollbacks first, then daily summary/backup.
+    // Independent: a failing rollback must not stop the daily summary, and vice versa.
     ctx.waitUntil((async () => {
-      await reconcilePending({}, { task: { name: 'reconcilePending' } });
-      await dailyJobs({}, { task: { name: 'dailyJobs' } });
-    })().catch((e) => console.error('scheduled job failed', e)));
+      await reconcilePending({}, { task: { name: 'reconcilePending' } }).catch((e) => console.error('reconcilePending failed', e));
+      await dailyJobs({}, { task: { name: 'dailyJobs' } }).catch((e) => console.error('dailyJobs failed', e));
+    })());
   },
 };

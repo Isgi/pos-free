@@ -223,6 +223,19 @@ describe('worker bot updates and cron', () => {
   });
 });
 
+describe('cron isolation', () => {
+  it('a failing rollback does not stop the daily summary', async () => {
+    await apiCall('me', {});
+    await apiCall('setupStore', { name: 'Toko', reportHour: 0 });
+    const prepare = env.DB.prepare.bind(env.DB);
+    env.DB.prepare = (text) => { if (text.includes("status = 'pending'") && text.includes('SELECT id FROM sales')) throw new Error('boom'); return prepare(text); };
+    let job;
+    await worker.scheduled({}, env, { waitUntil: (p) => { job = p; } });
+    await job;
+    expect(apiCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === 100)).toBe(true);
+  });
+});
+
 describe('cron budget', () => {
   it('worst cron run (5 rollbacks + daily summary) stays under 50 queries + subrequests', async () => {
     await apiCall('me', {});

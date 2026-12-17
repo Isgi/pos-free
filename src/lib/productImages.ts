@@ -58,14 +58,21 @@ export function staleIds(products: Pick<Product, 'id' | 'hasImage' | 'imageVersi
 }
 
 let running: Promise<void> | null = null
+// Photos the server could not deliver (file gone): don't ask again until the app restarts
+// or the photo's version changes. Key: "<id>:<version>".
+const undelivered = new Set<string>()
+
 export function ensureImages(products: Product[]): Promise<void> {
   const run = async () => {
     await loadFromDb()
     for (const p of products) if (!p.hasImage && memory.has(p.id)) await store(p.id, null)
-    const ids = staleIds(products, memory)
+    const versionOf = new Map(products.map((p) => [p.id, p.imageVersion]))
+    const ids = staleIds(products, memory).filter((id) => !undelivered.has(`${id}:${versionOf.get(id)}`))
     for (let i = 0; i < ids.length; i += 10) { // server limit (Telegram-stored photos are downloaded one by one)
-      const rows = await api.getProductImages(ids.slice(i, i + 10))
+      const batch = ids.slice(i, i + 10)
+      const rows = await api.getProductImages(batch)
       for (const r of rows) await store(r.id, { version: r.imageVersion, image: r.image })
+      for (const id of batch) if (!rows.some((r) => r.id === id)) undelivered.add(`${id}:${versionOf.get(id)}`)
       notify()
     }
   }

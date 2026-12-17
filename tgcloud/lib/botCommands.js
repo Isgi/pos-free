@@ -10,6 +10,7 @@ import { now } from './util.js';
 // Shows the commands in Telegram's menu, once per bot (in English and Indonesian).
 async function ensureCommands() {
   if (!(await kv.add('bot:commands:v1', 1))) return;
+  let failed = false;
   for (const lang of ['en', 'id']) {
     const t = bt(lang);
     await api.setMyCommands({
@@ -19,8 +20,9 @@ async function ensureCommands() {
         { command: 'help', description: t.cmdHelp },
       ],
       ...(lang === 'id' ? { language_code: 'id' } : {}),
-    }).catch((e) => console.warn(`setMyCommands failed: ${e.description ?? e.message}`));
+    }).catch((e) => { failed = true; console.warn(`setMyCommands failed: ${e.description ?? e.message}`); });
   }
+  if (failed) await kv.delete('bot:commands:v1'); // try again on the next message
 }
 
 async function staffOnly(from, action) {
@@ -72,7 +74,11 @@ export async function handleButton(query) {
   if (!(await staffOnly(query.from, 'report.read'))) {
     return api.answerCallbackQuery({ callback_query_id: query.id, text: bt(lang).notAllowed, show_alert: true });
   }
-  await api.editMessageText({ chat_id: query.message.chat.id, message_id: query.message.message_id, ...(await reportReply(date, lang)) })
-    .catch((e) => { if (!/not modified/i.test(e.description ?? '')) throw e; });
-  return api.answerCallbackQuery({ callback_query_id: query.id });
+  try {
+    await api.editMessageText({ chat_id: query.message.chat.id, message_id: query.message.message_id, ...(await reportReply(date, lang)) })
+      .catch((e) => { if (!/not modified/i.test(e.description ?? '')) throw e; });
+  } finally {
+    // Always stop the button's loading spinner, even when editing failed (old message, outage).
+    await api.answerCallbackQuery({ callback_query_id: query.id }).catch(() => {});
+  }
 }

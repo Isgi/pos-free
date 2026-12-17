@@ -4,6 +4,7 @@
 //   npx wrangler d1 execute DB --remote --file restore.sql
 // Existing rows with the same id are replaced. Ask the owner before running it.
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 export function backupToSql(backup) {
   if (backup?.app !== 'pos-free' || backup.version !== 1 || typeof backup.tables !== 'object') {
@@ -26,7 +27,8 @@ export function backupToSql(backup) {
   return out.join('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL: `file://${path}` is wrong on Windows (C:\\… → file:///C:/…).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const file = process.argv[2];
   if (!file) {
     console.error('Usage: node scripts/backup-to-sql.mjs <pos-backup-YYYY-MM-DD.json> > restore.sql');

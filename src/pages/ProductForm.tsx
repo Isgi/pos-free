@@ -1,7 +1,7 @@
 import { formatQty } from '../../tgcloud/lib/money.js'
 import { ImageIcon, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Field, MoneyField, Choice } from '@/components/Field'
+import { DecimalField, Field, MoneyField, Choice } from '@/components/Field'
 import { Card, ErrorBox, Header, Loading, Page, SectionTitle } from '@/components/Layout'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -90,7 +90,7 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
           <Switch id="track" checked={!!form.trackStock} onCheckedChange={(v) => set({ trackStock: v })} />
         </div>
         {!productId && form.trackStock && (
-          <Field label={t('product.initialStock')} inputMode="decimal" value={form.initialStock || ''} onChange={(e) => set({ initialStock: Number(e.target.value.replace(',', '.')) || 0 })} />
+          <DecimalField label={t('product.initialStock')} value={form.initialStock || null} onChange={(v) => set({ initialStock: v ?? 0 })} />
         )}
         <Button size="xl" className="mt-4" disabled={busy || !form.name.trim()} onClick={save}>{productId ? t('common.save') : t('products.add')}</Button>
         {existing && (

@@ -186,7 +186,7 @@
   "home.added": "On your home screen ✓",
   "home.dismiss": "Hide",
   "notify.title": "Messages from the bot",
-  "notify.hint": "Sent to the owner's Telegram chat.",
+  "notify.hint": "Sent to the owner's Telegram chat. The summary covers the day up to that hour.",
   "notify.reportHour": "Daily summary and backup at",
   "notify.off": "Off",
   "notify.lowStockAt": "Low-stock alert at",
