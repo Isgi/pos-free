@@ -35,6 +35,8 @@ same `CODE` (`fail('CODE'` in `tgcloud/`) to find where it is thrown.
 | Product photo missing | Telegram file download failed (logs: `photo download failed`) | save the photo again in the product form |
 | Need to restore data | — | Cloudflare: `node scripts/backup-to-sql.mjs pos-backup-<date>.json > restore.sql`, then (after the user's OK) `npx wrangler d1 execute DB --remote --file restore.sql`. Telegram Serverless: not automated yet |
 | Printer: `NO_WRITABLE_CHARACTERISTIC` / not found | not BLE, or unknown service UUID | Printer → Advanced → service UUID; `docs/guide/09-printer.md` |
+| Everything shows "Sold out" after switching *Count stock* on | products still have stock 0 | set each product's stock (Product → Stock box), or turn *Track stock* off for products you don't count |
+| `STOCK_OFF` | the store's *Count stock* switch is off | turn it on in Store settings |
 | `OUT_OF_STOCK` but stock looks fine | cached catalog is old, or someone sold it meanwhile | the app refreshes the catalog after this error; check `stock_movements` for the product |
 | `PRICE_CHANGED` | a price was edited while the cart was open | the app reloads prices and goes back to the cart; pay again |
 | `IN_PROGRESS` | first attempt still saving / crashed | wait; after 10 min `reconcilePending` cancels it and the next tap works |

@@ -7,6 +7,7 @@ import { localDate } from './time.js';
 import { text, int, num, oneOf } from './validate.js';
 import { getStore } from './store.js';
 import { alertLowStock } from './notify.js';
+import { TRACKED } from './catalog.js';
 import { now } from './util.js';
 
 export const PAYMENT_METHODS = ['cash', 'transfer', 'qris'];
@@ -68,7 +69,7 @@ export async function checkout(input, userId) {
 
   // Prices always come from the database, never from the Mini App (one query for all lines).
   const rows = await db.all(sql`
-    SELECT id, name, price, track_stock AS trackStock, stock, is_active AS isActive
+    SELECT id, name, price, ${TRACKED} AS trackStock, stock, is_active AS isActive
     FROM products WHERE id IN ${inList(order.items.map((i) => i.productId))}`);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const lines = [];

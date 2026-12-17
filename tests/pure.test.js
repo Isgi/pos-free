@@ -124,6 +124,23 @@ describe('receipt content', () => {
   });
 });
 
+describe('receipt for thermal printers', () => {
+  it('drops emoji and accents before the layout, so the prices stay in their column', () => {
+    const data = {
+      store: { name: 'Kopi Café ☕', currency: 'IDR', tzOffset: 420 },
+      sale: { id: 1, receiptNumber: 'R1', subtotal: 15000, discount: 0, total: 15000, paid: 15000, change: 0, createdAt: 1797440400 },
+      items: [{ productName: 'Es Teh 🧋 Manis', quantity: 1, unitPrice: 15000, subtotal: 15000 }],
+      payments: [{ method: 'cash', amount: 15000 }], cashierName: '😀😀',
+    };
+    const lines = receiptLines({ ...data, ascii: true }, 32).map((l) => l.text);
+    expect(lines.join('\n')).toContain('Kopi Cafe');
+    expect(lines.join('\n')).toContain('Es Teh Manis');
+    expect(lines.every((l) => /^[\x20-\x7e]*$/.test(l))).toBe(true);
+    expect(lines.find((l) => l.startsWith('  1 x'))).toHaveLength(32); // right-aligned to the edge
+    expect(lines.find((l) => l.startsWith('Cashier'))).toContain('-'); // an all-emoji name doesn't vanish
+  });
+});
+
 describe('money edges', () => {
   it('formats zero, tiny and huge amounts', () => {
     expect(formatMoney(0.4)).toBe('Rp 0');

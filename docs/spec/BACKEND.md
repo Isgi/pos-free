@@ -24,7 +24,7 @@ Input is a JSON object; money is whole rupiah (integer); times are unix seconds.
 |---|---|---|---|---|
 | `ping` | — | `{}` | `{ ok, time, webCrypto }` | |
 | `me` | any | `{}` | `{ user, member, store, permissions, invitableRoles, needsSetup }`; first caller becomes owner | `NO_USER` |
-| `setupStore` | store.update | `name`*, `address`, `phone`, `tzOffset` (min, WIB 420), `receiptFooter`, `logo` (data URL / `null` remove / omit keep), `reportHour` (0–23 local, `null` = off), `lowStockAt` (0 = off), `backupEnabled` | store | `INVALID_INPUT` |
+| `setupStore` | store.update | `name`*, `address`, `phone`, `tzOffset` (min, WIB 420), `receiptFooter`, `logo` (data URL / `null` remove / omit keep), `reportHour` (0–23 local, `null` = off), `lowStockAt` (0 = off), `backupEnabled`, `stockEnabled` (false = the store does not count stock) | store | `INVALID_INPUT` |
 | `createInvite` | staff.invite | `role` (`admin`\|`cashier`) | `{ token, role, expiresAt, link }` | `FORBIDDEN`, `TELEGRAM_UNAVAILABLE` |
 | `redeemInvite` | any | `token` or launch `start_param` `inv_<token>` | member (link must be unused, < 24 h, made by an active owner/admin) | `INVITE_INVALID`, `FORBIDDEN` (caller was turned off) |
 | `listMembers` | staff.read | `{}` | members with name/username | |
@@ -33,9 +33,9 @@ Input is a JSON object; money is whole rupiah (integer); times are unix seconds.
 | `getProductImages` | catalog.read | `ids` (≤ 10) | `[{ id, imageVersion, image }]` — data URL (also for Telegram-stored photos, downloaded here) or `/img/<sha>.jpg` (R2) | `INVALID_INPUT` |
 | `saveCategory` | catalog.write | `id` (edit), `name`*, `sort` | category | `NOT_FOUND` |
 | `deleteCategory` | catalog.write | `id`* | `{ id }` (products become "no category") | |
-| `saveProduct` | catalog.write | `id` (edit), `name`*, `price`*, `categoryId`, `costPrice`, `sku`, `barcode`, `unit`, `trackStock`, `image` (data URL), `initialStock` (create only) | product; photo goes to Telegram files when possible (see *Photos*) | `INVALID_INPUT`, `NOT_FOUND` |
+| `saveProduct` | catalog.write | `id` (edit), `name`*, `price`*, `categoryId`, `costPrice`, `sku`, `barcode`, `unit`, `trackStock` (omit = keep), `image` (data URL), `initialStock` (create only) | product; photo goes to Telegram files when possible (see *Photos*) | `INVALID_INPUT`, `NOT_FOUND` |
 | `deleteProduct` | catalog.write | `id`* | `{ id }` (soft delete) | |
-| `adjustStock` | stock.adjust | `productId`*, `mode` (`add`\|`remove`\|`set`), `quantity`*, `note` | `{ productId, stock }` | `NOT_FOUND`, `OUT_OF_STOCK` |
+| `adjustStock` | stock.adjust | `productId`*, `mode` (`add`\|`remove`\|`set`), `quantity`*, `note` | `{ productId, stock }` | `NOT_FOUND`, `OUT_OF_STOCK`, `STOCK_OFF` |
 | `listStockMovements` | stock.adjust | `productId`*, `before` (id, paging) | 50 movements | |
 | `checkout` | sale.create | `clientKey`* (8–64 `[A-Za-z0-9_-]`), `items`* `[{ productId, quantity }]` (≤ 40 products), `discount`, `note`, `expectedTotal` (total shown on screen), `payment`* `{ method: cash\|transfer\|qris, amount (cash given), reference }` | sale detail | `EMPTY_CART`, `TOO_MANY_LINES`, `PRICE_CHANGED`, `PRODUCT_UNAVAILABLE`, `OUT_OF_STOCK`, `UNDERPAID`, `IN_PROGRESS`, `SALE_FAILED`, `INVALID_INPUT` |
 | `listSales` | sale.create | `from`, `to`, `before` | 30 completed sales (cashier: own only) | |

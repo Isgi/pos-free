@@ -7,6 +7,7 @@ import { t } from '@/lib/i18n'
 import { resizeImage } from '@/lib/image'
 import { deviceTzOffset } from '../../tgcloud/lib/time.js'
 import { requestWriteAccess } from '@/lib/telegram'
+import { refreshCatalog } from '@/lib/catalog'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -21,6 +22,7 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
     tzOffset: store?.tzOffset ?? deviceTzOffset(), receiptFooter: store?.receiptFooter ?? '',
     reportHour: store ? store.reportHour : 21, lowStockAt: store?.lowStockAt ?? 5,
     backupEnabled: store ? !!store.backupEnabled : true,
+    stockEnabled: store ? !!store.stockEnabled : true,
   })
   const [logo, setLogo] = useState<string | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -31,6 +33,7 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
     setBusy(true)
     try {
       const saved = await api.setupStore({ ...f, ...(logo !== undefined ? { logo } : {}) })
+      void refreshCatalog(true) // products show or hide their stock with this switch
       // Summaries, alerts and backups arrive as bot messages: ask once for permission.
       if (f.reportHour !== null || f.lowStockAt > 0) void requestWriteAccess()
       onSaved(saved)
@@ -55,6 +58,11 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
         </label>
         {shownLogo && <button className="text-xs text-danger" onClick={() => setLogo(null)}>{t('common.remove')}</button>}
       </div>
+      <div className="mb-1 flex items-center justify-between gap-4">
+        <Label htmlFor="stockEnabled" className="text-base font-medium">{t('store.stockEnabled')}</Label>
+        <Switch id="stockEnabled" checked={f.stockEnabled} onCheckedChange={(v) => set({ stockEnabled: v })} />
+      </div>
+      <p className="mb-6 text-xs text-muted-foreground">{f.stockEnabled ? t('store.stockOnHint') : t('store.stockOffHint')}</p>
       <h2 className="mt-2 mb-1 text-base font-medium">{t('notify.title')}</h2>
       <p className="mb-3 text-xs text-muted-foreground">{t('notify.hint')}</p>
       <div className="mb-4">
@@ -67,7 +75,7 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
           </SelectContent>
         </Select>
       </div>
-      <DecimalField label={t('notify.lowStockAt')} hint={t('notify.lowStockHint')} value={f.lowStockAt} onChange={(v) => set({ lowStockAt: v ?? 0 })} />
+      {f.stockEnabled && <DecimalField label={t('notify.lowStockAt')} hint={t('notify.lowStockHint')} value={f.lowStockAt} onChange={(v) => set({ lowStockAt: v ?? 0 })} />}
       <div className="mb-6 flex items-center justify-between gap-4">
         <Label htmlFor="backup" className="text-base font-normal">{t('notify.backup')}</Label>
         <Switch id="backup" checked={f.backupEnabled} disabled={f.reportHour === null} onCheckedChange={(v) => set({ backupEnabled: v })} />

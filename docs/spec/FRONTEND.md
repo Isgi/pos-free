@@ -61,6 +61,7 @@ Menus are hidden by role with `useApp().can(action)` — cosmetic only; the serv
 
 ## Preview
 
-`npm run dev` → http://localhost:5173 with demo data (`src/lib/mock.ts`). Use a mobile viewport.
+`npm run dev` → http://localhost:5173 with demo data (`src/lib/mock.ts`: a few past sales so the report and chart are real sums). Use a mobile viewport.
+Preview another role: `http://localhost:5173/?role=cashier` (or `admin`) — menus and permissions follow `tgcloud/lib/permissions.js`.
 To test against a real back-end, deploy and open the bot in Telegram (Telegram Desktop:
 right-click the Mini App → *Inspect* if debugging is enabled in Telegram's experimental settings).

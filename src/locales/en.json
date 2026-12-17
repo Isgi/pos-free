@@ -221,5 +221,9 @@
   "cart.quantity": "Quantity of {name}",
   "cart.items.one": "1 item",
   "manage.itemCount.one": "1 item",
-  "report.salesCount.one": "1 sale"
+  "report.salesCount.one": "1 sale",
+  "store.stockEnabled": "Count stock",
+  "store.stockOnHint": "Products with \"Track stock\" on show how many are left and become \"Sold out\" at 0.",
+  "store.stockOffHint": "Off: every product can always be sold. Nothing shows \"Sold out\" and sales don't change stock. Your stock numbers stay saved.",
+  "error.STOCK_OFF": "Stock counting is switched off. Turn it on in Store settings first."
 }

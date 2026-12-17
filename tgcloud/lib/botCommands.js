@@ -58,6 +58,7 @@ export async function handleCommand(message) {
   if (command === '/stok' || command === '/stock') {
     if (!(await staffOnly(message.from, 'stock.adjust'))) return api.sendMessage({ chat_id, text: t.notAllowed });
     const store = await getStore();
+    if (store?.stockEnabled === 0) return api.sendMessage({ chat_id, text: t.stockOff });
     if (!(store?.lowStockAt > 0)) return api.sendMessage({ chat_id, text: t.lowOff });
     const low = await lowStockProducts(store.lowStockAt);
     return api.sendMessage({ chat_id, text: lowStockMessage(low, lang), parse_mode: 'HTML' });

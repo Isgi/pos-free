@@ -147,6 +147,10 @@ Tell the user to close and reopen the Mini App.
 
 ## Stock
 
+Stock counting is **optional**: ask early whether the shop wants to count stock (many warungs and
+service shops don't). If not: ☰ → Manage Store → Store settings → *Count stock* off (all products always
+sellable, no "Sold out", no stock UI). It can be switched on later; each product keeps its own choice.
+
 Starting stock is set when adding a product. Later: ☰ → Manage Store → Product list → product →
 *Stock* box (goods in, goods out, stock count; every change is logged). Products that aren't
 counted (made-to-order, services): turn off *Track stock* on the product.

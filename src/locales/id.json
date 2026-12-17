@@ -221,5 +221,9 @@
   "cart.quantity": "Jumlah {name}",
   "cart.items.one": "1 barang",
   "manage.itemCount.one": "1 item",
-  "report.salesCount.one": "1 transaksi"
+  "report.salesCount.one": "1 transaksi",
+  "store.stockEnabled": "Hitung stok",
+  "store.stockOnHint": "Produk dengan \"Hitung stok\" menyala menampilkan sisa dan menjadi \"Habis\" saat 0.",
+  "store.stockOffHint": "Mati: semua produk selalu bisa dijual. Tidak ada tulisan \"Habis\" dan penjualan tidak mengubah stok. Angka stok Anda tetap tersimpan.",
+  "error.STOCK_OFF": "Hitung stok sedang dimatikan. Nyalakan dulu di Pengaturan toko."
 }

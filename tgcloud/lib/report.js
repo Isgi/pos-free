@@ -1,6 +1,7 @@
 import { db } from 'sdk';
 import { sql } from 'sdk/db';
 import { dayRange, localDate, previousDays } from './time.js';
+import { TRACKED } from './catalog.js';
 
 // Totals for one local day + the 7 days ending on it. Used by the Report screen
 // (endpoints/dailyReport), the /laporan bot command and the daily summary. 6 queries.
@@ -39,6 +40,6 @@ export async function buildDailyReport(date, tz) {
 export async function lowStockProducts(level, limit = 30) {
   return db.all(sql`
     SELECT id, name, stock, unit FROM products
-    WHERE is_active = 1 AND track_stock = 1 AND stock <= ${level}
+    WHERE is_active = 1 AND ${TRACKED} AND stock <= ${level}
     ORDER BY stock, name LIMIT ${limit}`);
 }

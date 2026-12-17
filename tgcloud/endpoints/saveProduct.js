@@ -5,6 +5,7 @@ import { PRODUCT_COLUMNS, parseProduct } from '../lib/catalog.js';
 import { num } from '../lib/validate.js';
 import { changeStock } from '../lib/stock.js';
 import { now } from '../lib/util.js';
+import { getStore } from '../lib/store.js';
 import { uploadToTelegram } from '../lib/photos.js';
 
 // Creates (no id) or updates a product. Stock is changed only via adjustStock,
@@ -19,10 +20,13 @@ export default endpoint('catalog.write', async (input, { user }) => {
   }
   const t = now();
   let id = p.id;
+  // New products count stock only when the store does (and when asked, default yes).
+  const stockOn = (await getStore())?.stockEnabled !== 0;
+  const trackNew = stockOn && (p.trackStock ?? true);
   if (id) {
     const res = await db.run(sql`
       UPDATE products SET category_id = ${p.categoryId}, name = ${p.name}, sku = ${p.sku}, barcode = ${p.barcode},
-        price = ${p.price}, cost_price = ${p.costPrice}, unit = ${p.unit}, track_stock = ${p.trackStock ? 1 : 0},
+        price = ${p.price}, cost_price = ${p.costPrice}, unit = ${p.unit}, track_stock = coalesce(${p.trackStock === null ? null : p.trackStock ? 1 : 0}, track_stock),
         image = CASE WHEN ${p.keepImage ? 1 : 0} = 1 THEN image ELSE ${p.image} END,
         image_version = CASE WHEN ${p.keepImage ? 1 : 0} = 1 THEN image_version ELSE image_version + 1 END, updated_at = ${t}
       WHERE id = ${id} AND is_active = 1`);
@@ -31,11 +35,11 @@ export default endpoint('catalog.write', async (input, { user }) => {
     const res = await db.run(sql`
       INSERT INTO products (category_id, name, sku, barcode, price, cost_price, unit, image, image_version, track_stock, stock, created_at, updated_at)
       VALUES (${p.categoryId}, ${p.name}, ${p.sku}, ${p.barcode}, ${p.price}, ${p.costPrice}, ${p.unit}, ${p.image}, ${p.image ? 1 : 0},
-              ${p.trackStock ? 1 : 0}, 0, ${t}, ${t})
+              ${trackNew ? 1 : 0}, 0, ${t}, ${t})
       RETURNING id`);
     id = res.rows[0].id;
     const initialStock = num(input, 'initialStock', { min: 0, max: 1e7 }) ?? 0;
-    if (initialStock > 0) {
+    if (stockOn && trackNew && initialStock > 0) {
       await changeStock({ productId: id, delta: initialStock, type: 'purchase', userId: user.id, note: 'Initial stock' });
     }
   }

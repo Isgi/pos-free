@@ -3,6 +3,7 @@ import { sql } from 'sdk/db';
 import { endpoint, fail } from '../lib/auth.js';
 import { int, num, oneOf, text } from '../lib/validate.js';
 import { changeStock } from '../lib/stock.js';
+import { getStore } from '../lib/store.js';
 
 // mode "add"    → goods received (purchase, +quantity)
 // mode "remove" → damaged/lost/used (adjustment, -quantity)
@@ -12,6 +13,7 @@ export default endpoint('stock.adjust', async (input, { user }) => {
   const mode = oneOf(input, 'mode', ['add', 'remove', 'set']);
   const quantity = num(input, 'quantity', { required: true, min: 0, max: 1e7 });
   const note = text(input, 'note', { max: 200 });
+  if ((await getStore())?.stockEnabled === 0) throw fail('STOCK_OFF', 'Stock counting is switched off for this store');
   const product = await db.get(sql`SELECT stock, track_stock AS trackStock FROM products WHERE id = ${productId} AND is_active = 1`);
   if (!product) throw fail('NOT_FOUND', 'Product not found');
 

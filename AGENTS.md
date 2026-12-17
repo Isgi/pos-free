@@ -44,7 +44,7 @@ The step-by-step user flow (setup, deploy, staff, theme, printer) lives in
    Add new actions to `tgcloud/lib/permissions.js`. Hiding a button in the UI is not security.
 2. **Never trust prices, totals or user ids from the Mini App.** Read prices from the DB; the
    caller is `ctx.initData.user` (verified by the platform).
-3. **Every stock change goes through `changeStock()`** (`tgcloud/lib/stock.js`) so a
+3. **Never read `products.track_stock` directly: use the `TRACKED` fragment** (`tgcloud/lib/catalog.js`), because the store can switch stock counting off. **Every stock change goes through `changeStock()`** (`tgcloud/lib/stock.js`) so a
    `stock_movements` row is always written.
 4. **Queries use raw `sql` tagged templates** (`db.get/all/run`) with column aliases in
    camelCase. Values are not converted: booleans are 0/1, times are unix seconds, money is

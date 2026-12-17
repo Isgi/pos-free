@@ -3,7 +3,8 @@
 // The real logic lives in tgcloud/ and is tested in tests/backend.test.js.
 
 import { computeTotals, changeDue } from '../../tgcloud/lib/money.js'
-import { localDate, previousDays } from '../../tgcloud/lib/time.js'
+import { dayRange, localDate, previousDays } from '../../tgcloud/lib/time.js'
+import { invitableRoles, permissionsOf } from '../../tgcloud/lib/permissions.js'
 import { ApiError } from './api'
 import type * as T from './types'
 
@@ -11,7 +12,7 @@ const now = () => Math.floor(Date.now() / 1000)
 const me: T.User = { id: 1, name: 'Demo Owner', username: 'demo', lang: navigator.language.slice(0, 2) }
 let store: T.Store | null = {
   id: 1, name: 'Demo Store', address: 'Jl. Contoh No. 1', phone: '0812-0000-0000', currency: 'IDR',
-  tzOffset: 420, logo: null, receiptFooter: 'Thank you!', createdAt: now(), reportHour: 21, lowStockAt: 5, backupEnabled: 1,
+  tzOffset: 420, logo: null, receiptFooter: 'Thank you!', createdAt: now(), reportHour: 21, lowStockAt: 5, backupEnabled: 1, stockEnabled: 1,
 }
 const categories: T.Category[] = [{ id: 1, name: 'Food', sort: 0 }, { id: 2, name: 'Drinks', sort: 1 }]
 let nextId = 100
@@ -25,6 +26,20 @@ const products: T.Product[] = [
 const images = new Map<number, string>()
 const sales: T.SaleDetail[] = []
 const movements: (T.StockMovement & { productId: number })[] = []
+function seedSale(daysAgo: number, productIds: number[]) {
+  const lines = productIds.map((id) => { const p = products.find((x) => x.id === id)!; return { p, quantity: 1, unitPrice: p.price } })
+  const totals = computeTotals(lines, 0)
+  const at = now() - daysAgo * 86400 - 3600
+  const id = sales.length + 1
+  sales.unshift({
+    id, receiptNumber: `${localDate(at, 420).replaceAll('-', '')}-${String(id).padStart(4, '0')}`, cashierId: 1, cashierName: me.name,
+    ...totals, paid: totals.total, change: 0, status: 'completed', note: null, createdAt: at, completedAt: at,
+    items: lines.map((l, i) => ({ id: i + 1, productId: l.p.id, productName: l.p.name, quantity: 1, unitPrice: l.unitPrice, subtotal: l.unitPrice })),
+    payments: [{ method: id % 3 === 0 ? 'qris' : 'cash', amount: totals.total, referenceNumber: null }],
+  })
+}
+;[[1, [1, 4]], [1, [2]], [2, [3, 4]], [3, [1, 2, 4]], [3, [6]], [4, [1]], [5, [2, 4]], [5, [1, 3]]].forEach(([d, ids]) => seedSale(d as number, ids as number[]))
+
 const staff: T.StaffMember[] = [
   { userId: 1, role: 'owner', status: 'active', name: me.name, username: 'demo', createdAt: now() },
   { userId: 2, role: 'cashier', status: 'active', name: 'Sari', username: 'sari', createdAt: now() },
@@ -37,17 +52,20 @@ function move(productId: number, quantity: number, type: T.StockMovement['type']
 }
 
 const handlers: Record<string, (input: any) => unknown> = {
-  me: () => ({
-    user: me, member: { userId: 1, role: 'owner', status: 'active' }, store,
-    permissions: ['store.update', 'staff.read', 'staff.invite', 'staff.manage', 'catalog.read', 'catalog.write', 'stock.adjust', 'sale.create', 'sale.readAll', 'report.read', 'receipt.send'],
-    invitableRoles: ['admin', 'cashier'], needsSetup: !store,
-  }),
-  setupStore: (input) => (store = { ...(store as T.Store), ...input, backupEnabled: input.backupEnabled === false ? 0 : 1 }),
+  // Preview another role in the browser: http://localhost:5173/?role=cashier (or admin).
+  me: () => {
+    const asked = new URLSearchParams(globalThis.location?.search).get('role')
+    const role = asked === 'admin' || asked === 'cashier' ? asked : 'owner'
+    const member = { userId: 1, role, status: 'active' as const }
+    return { user: me, member, store, permissions: permissionsOf(member), invitableRoles: invitableRoles(member), needsSetup: !store }
+  },
+  setupStore: (input) => (store = { ...(store as T.Store), ...input, backupEnabled: input.backupEnabled === false ? 0 : 1, stockEnabled: input.stockEnabled === false ? 0 : 1 }),
   redeemInvite: () => ({ userId: 1, role: 'owner', status: 'active' }),
   createInvite: ({ role }) => ({ role, expiresAt: now() + 86400, link: `https://t.me/demo_bot?startapp=inv_DEMO${nextId++}` }),
   listMembers: () => staff,
   updateMember: ({ userId, role, status }) => Object.assign(staff.find((s) => s.userId === userId)!, role ? { role } : {}, status ? { status } : {}),
-  listCatalog: () => ({ categories, products }),
+  // Like the server: with stock counting off no product counts stock.
+  listCatalog: () => ({ categories, products: products.map((p) => ({ ...p, trackStock: store?.stockEnabled ? p.trackStock : 0 })) }),
   getProductImages: ({ ids }) => ids.filter((id: number) => images.has(id)).map((id: number) => ({ id, imageVersion: products.find((p) => p.id === id)!.imageVersion, image: images.get(id) })),
   saveCategory: (input) => {
     const c = categories.find((x) => x.id === input.id)
@@ -86,7 +104,7 @@ const handlers: Record<string, (input: any) => unknown> = {
     if (found) return found
     const lines = input.items.map((i) => {
       const p = products.find((x) => x.id === i.productId)!
-      if (p.trackStock && p.stock < i.quantity) throw new ApiError(`Not enough stock for ${p.name}`, 'OUT_OF_STOCK', {}, true)
+      if (store?.stockEnabled && p.trackStock && p.stock < i.quantity) throw new ApiError(`Not enough stock for ${p.name}`, 'OUT_OF_STOCK', {}, true)
       return { p, quantity: i.quantity, unitPrice: p.price }
     })
     const totals = computeTotals(lines, input.discount ?? 0)
@@ -94,7 +112,7 @@ const handlers: Record<string, (input: any) => unknown> = {
     const paid = input.payment.method === 'cash' ? input.payment.amount ?? totals.total : totals.total
     if (paid < totals.total) throw new ApiError('The cash received is less than the total', 'UNDERPAID', {}, true)
     const id = sales.length + 1
-    for (const l of lines) if (l.p.trackStock) move(l.p.id, -l.quantity, 'sale')
+    for (const l of lines) if (store?.stockEnabled && l.p.trackStock) move(l.p.id, -l.quantity, 'sale')
     const sale: T.SaleDetail & { clientKey: string } = {
       id, clientKey: input.clientKey, receiptNumber: `${localDate(now(), 420).replaceAll('-', '')}-${String(id).padStart(4, '0')}`,
       cashierId: 1, cashierName: me.name, ...totals, paid, change: changeDue(totals.total, paid), status: 'completed', note: null,
@@ -105,13 +123,19 @@ const handlers: Record<string, (input: any) => unknown> = {
     sales.unshift(sale)
     return sale
   },
-  listSales: ({ from = 0, to = Infinity }) => sales
-    .filter((s) => s.createdAt >= from && s.createdAt < to)
+  // Newest first, 30 per page, `before` = last id of the previous page (same as the server).
+  listSales: ({ from = 0, to = Infinity, before = Infinity }) => sales
+    .filter((s) => s.createdAt >= from && s.createdAt < to && s.id < before)
+    .sort((a, b) => b.id - a.id)
+    .slice(0, 30)
     .map((s) => ({ ...s, methods: s.payments.map((p) => p.method).join(',') })),
   getSale: ({ id }) => sales.find((s) => s.id === id),
-  dailyReport: () => {
-    const today = localDate(now(), 420)
-    const todays = sales.filter((s) => localDate(s.createdAt, 420) === today)
+  dailyReport: ({ date }) => {
+    const tz = store?.tzOffset ?? 420
+    const day = date ?? localDate(now(), tz)
+    const [start, end] = dayRange(day, tz)
+    const onDay = (from: number, to: number) => sales.filter((s) => s.status === 'completed' && s.createdAt >= from && s.createdAt < to)
+    const todays = onDay(start, end)
     const sum = (f: (s: T.SaleDetail) => number) => todays.reduce((a, s) => a + f(s), 0)
     const byMethod = new Map<string, { method: T.PaymentMethod; count: number; amount: number }>()
     const top = new Map<number, { productId: number; name: string; quantity: number; amount: number }>()
@@ -126,9 +150,13 @@ const handlers: Record<string, (input: any) => unknown> = {
       }
     }
     return {
-      date: today, count: todays.length, gross: sum((s) => s.subtotal), discount: sum((s) => s.discount), net: sum((s) => s.total), cancelled: 0,
+      date: day, count: todays.length, gross: sum((s) => s.subtotal), discount: sum((s) => s.discount), net: sum((s) => s.total), cancelled: 0,
       byMethod: [...byMethod.values()], topProducts: [...top.values()].sort((a, b) => b.amount - a.amount).slice(0, 5),
-      week: previousDays(today, 7).map((date, i) => ({ date, amount: i === 6 ? sum((s) => s.total) : [120, 80, 150, 90, 200, 170][i] * 1000, count: i === 6 ? todays.length : 5 + i })),
+      week: previousDays(day, 7).map((d) => {
+        const [a, b] = dayRange(d, tz)
+        const list = onDay(a, b)
+        return { date: d, amount: list.reduce((n, s) => n + s.total, 0), count: list.length }
+      }),
     }
   },
   sendReceipt: () => ({ sent: true }),

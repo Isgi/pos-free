@@ -10,12 +10,21 @@ There are three roles:
 
 Nobody needs a password: Telegram already knows who each person is.
 
-## Stock
+## Stock (optional)
+
+Counting stock is **optional**. If you don't count stock, switch it off once for the whole shop:
+menu (☰) → **Manage Store** → **Store settings** → turn **Count stock** off. Then every product can always
+be sold, nothing shows "Sold out", sales don't change stock, and the stock boxes and alerts disappear.
+Your stock numbers stay saved, so you can switch it on again later (then set the stock of each product).
+
+You can also keep counting on but leave single products out (made-to-order food, services): turn off
+*Track stock* on that product.
+
 
 - **Starting stock:** when adding a product, fill in *Starting stock*.
 - **Goods in / goods out / stock count:** menu (☰) → **Manage Store** → **Product list** → tap a
   product → the *Stock* box, just under the price fields (shown when *Track stock* is on).
-- **Don't count stock** (e.g. made-to-order food, services): turn off *Track stock* on that
+- **Don't count one product** (e.g. made-to-order food, services): turn off *Track stock* on that
   product. It can then always be sold and never shows "Sold out".
 
 ## Invite a staff member

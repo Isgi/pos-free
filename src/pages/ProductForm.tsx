@@ -27,7 +27,8 @@ export default function ProductForm({ productId }: { productId?: number }) {
 }
 
 function Editor({ productId, existing, categories, reload }: { productId?: number; existing?: Product; categories: Category[]; reload(): void }) {
-  const { back, toast, showError } = useApp()
+  const { back, toast, showError, me } = useApp()
+  const stockOn = me.store?.stockEnabled !== 0 // the store counts stock at all
   // Initialised once; later catalog reloads (after a stock change) don't wipe edits.
   const [form, setForm] = useState<ProductInput & { image?: string | null }>(() =>
     existing ? { ...existing, trackStock: !!existing.trackStock, image: undefined } : { name: '', price: 0, unit: 'pcs', trackStock: true, initialStock: 0 })
@@ -41,7 +42,9 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
     if (busy) return
     setBusy(true)
     try {
-      const saved = await api.saveProduct({ ...form, id: productId, price: form.price ?? 0 })
+      // With stock counting off the form says nothing about stock, so each product's own choice stays.
+      const { trackStock, initialStock, ...rest } = form
+      const saved = await api.saveProduct({ ...rest, ...(stockOn ? { trackStock, initialStock } : {}), id: productId, price: form.price ?? 0 })
       if (form.image !== undefined) primeImage(saved.id, saved.imageVersion, form.image)
       void refreshCatalog(true)
       toast(t('common.saved'))
@@ -56,7 +59,7 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
         <h2 className="mb-3 text-[22px] font-medium">{t('product.details')}</h2>
         <Field label={t('product.name')} value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder={t('product.namePlaceholder')} />
         <MoneyField label={t('product.price')} value={form.price || null} onChange={(v) => set({ price: v ?? 0 })} placeholder="15.000" />
-        {existing && form.trackStock && <StockSection product={existing} onChanged={reload} />}
+        {stockOn && existing && form.trackStock && <StockSection product={existing} onChanged={reload} />}
         <h2 className="mt-6 mb-3 text-[22px] font-medium">{t('product.optional')}</h2>
         <div className="mb-4 flex h-[71px] items-center gap-3 rounded-sm border border-ink p-1">
           {preview ? <img src={preview} alt="" className="size-16 rounded-sm object-cover" /> : <div className="flex size-16 items-center justify-center rounded-sm bg-field"><ImageIcon /></div>}
@@ -86,11 +89,13 @@ function Editor({ productId, existing, categories, reload }: { productId?: numbe
         <Field label={t('product.sku')} value={form.sku ?? ''} maxLength={40} onChange={(e) => set({ sku: e.target.value })} />
         <Field label={t('product.barcode')} value={form.barcode ?? ''} maxLength={40} inputMode="numeric" onChange={(e) => set({ barcode: e.target.value })} />
         <Field label={t('product.unit')} value={form.unit ?? ''} maxLength={12} onChange={(e) => set({ unit: e.target.value })} placeholder="pcs" />
-        <div className="mb-4 flex items-center justify-between">
-          <Label htmlFor="track" className="text-base font-medium">{t('product.trackStock')}</Label>
-          <Switch id="track" checked={!!form.trackStock} onCheckedChange={(v) => set({ trackStock: v })} />
-        </div>
-        {!productId && form.trackStock && (
+        {stockOn && (
+          <div className="mb-4 flex items-center justify-between">
+            <Label htmlFor="track" className="text-base font-medium">{t('product.trackStock')}</Label>
+            <Switch id="track" checked={!!form.trackStock} onCheckedChange={(v) => set({ trackStock: v })} />
+          </div>
+        )}
+        {stockOn && !productId && form.trackStock && (
           <DecimalField label={t('product.initialStock')} value={form.initialStock || null} onChange={(v) => set({ initialStock: v ?? 0 })} />
         )}
         <Button size="xl" className="mt-4" disabled={busy || !form.name.trim()} onClick={save}>{productId ? t('common.save') : t('products.add')}</Button>

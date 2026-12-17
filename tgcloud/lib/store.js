@@ -7,7 +7,7 @@ export async function getStore() {
   return db.get(sql`
     SELECT id, name, address, phone, currency, tz_offset AS tzOffset, logo,
            receipt_footer AS receiptFooter, report_hour AS reportHour, low_stock_at AS lowStockAt,
-           backup_enabled AS backupEnabled, created_at AS createdAt
+           backup_enabled AS backupEnabled, stock_enabled AS stockEnabled, created_at AS createdAt
     FROM store WHERE id = 1`);
 }
 

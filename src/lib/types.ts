@@ -8,7 +8,7 @@ export interface User { id: number; name: string; username: string | null; lang:
 export interface Store {
   id: number; name: string; address: string | null; phone: string | null; currency: string
   tzOffset: number; logo: string | null; receiptFooter: string | null; createdAt: number
-  reportHour: number | null; lowStockAt: number; backupEnabled: number
+  reportHour: number | null; lowStockAt: number; backupEnabled: number; stockEnabled: number
 }
 export interface Me {
   user: User; member: Member | null; store: Store | null

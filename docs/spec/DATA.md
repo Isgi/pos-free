@@ -9,7 +9,7 @@ products are never deleted (`is_active = 0`). Queries use raw `sql` with camelCa
 | Table | Purpose | Key columns |
 |---|---|---|
 | `users` | everyone who opened the app | `id` = Telegram user id, `name`, `username`, `lang` |
-| `store` | the store profile (one row, `id = 1`) | `name`, `address`, `phone`, `currency` (IDR), `tz_offset` (minutes, WIB 420), `logo`, `receipt_footer`, `report_hour` (local hour of summary + backup, NULL = off), `low_stock_at` (0 = off), `backup_enabled` |
+| `store` | the store profile (one row, `id = 1`) | `name`, `address`, `phone`, `currency` (IDR), `tz_offset` (minutes, WIB 420), `logo`, `receipt_footer`, `report_hour` (local hour of summary + backup, NULL = off), `low_stock_at` (0 = off), `backup_enabled`, `stock_enabled` (0 = the store does not count stock at all) |
 | `members` | who may use the store | `user_id` PK, `role` owner\|admin\|cashier, `status` active\|inactive, `invited_by` |
 | `invites` | staff invite links | `token` PK, `role`, `created_by`, `expires_at`, `used_by`, `used_at` |
 | `categories` | product groups | `name`, `sort`, `is_active` |
@@ -35,6 +35,11 @@ Invariants (keep them true in every change):
    `npm run deploy:cloudflare` and `npm run cf:db`.
 4. `npm test` — the migration-vs-schema test catches mismatches.
 
-Migrations so far: `0001_init.sql`, `0002_notifications.sql` (store `report_hour`, `low_stock_at`, `backup_enabled`).
+Migrations so far: `0001_init.sql`, `0002_notifications.sql` (store `report_hour`, `low_stock_at`, `backup_enabled`), `0003_stock_switch.sql` (store `stock_enabled`).
+
+**Stock switch:** `store.stock_enabled = 0` makes every product behave as not tracked. All reads use the
+`TRACKED` SQL fragment in `tgcloud/lib/catalog.js` (`track_stock = 1 AND stock_enabled`), never the raw
+`products.track_stock` column. The raw column keeps each product's own choice, and is never overwritten
+while the store switch is off (new products created then get 0).
 
 Read data by hand (Cloudflare): `npx wrangler d1 execute DB --remote --command "SELECT …"`.

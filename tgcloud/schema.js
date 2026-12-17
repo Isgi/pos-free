@@ -31,6 +31,9 @@ export const store = table('store', {
   // Tell the owner when a product's stock drops to this or below; 0 = off.
   lowStockAt: real('low_stock_at').notNull().default(5),
   backupEnabled: integer('backup_enabled').notNull().default(1),
+  // 0 = the store does not count stock at all: nothing is "sold out", sales never touch stock.
+  // Each product keeps its own Track-stock choice, which applies again when this is switched on.
+  stockEnabled: integer('stock_enabled').notNull().default(1),
   createdAt: integer('created_at').notNull(),
 });
 

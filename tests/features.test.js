@@ -338,3 +338,52 @@ describe('audit 4 regressions (front-end logic)', () => {
     await expect(sendReceipt({ id: s.result.id }, OWNER)).rejects.toMatchObject({ parameters: { code: 'CHAT_NOT_ALLOWED' } });
   });
 });
+
+describe('store-wide stock switch', () => {
+  const raw = (id) => db.get(sql`SELECT track_stock AS t, stock FROM products WHERE id = ${id}`);
+  const movements = async () => (await db.get(sql`SELECT count(*) AS n FROM stock_movements`)).n;
+  const catalogOf = async () => (await (await import('../tgcloud/endpoints/listCatalog.js')).default({}, OWNER)).products;
+
+  it('off: everything can be sold, nothing changes stock, nothing says "sold out"', async () => {
+    await ownerWithStore({ lowStockAt: 5 });
+    const p = (await call(saveProduct, { name: 'Gula', price: 1000, initialStock: 2 }, OWNER)).result;
+    expect(p.trackStock).toBe(1);
+    await call(setupStore, { name: 'Toko Maju', stockEnabled: false }, OWNER);
+    expect((await catalogOf())[0].trackStock).toBe(0); // the app sees "not tracked"
+    const before = await movements();
+    const res = await call(checkout, sale(p.id, 50), OWNER); // far more than the 2 in stock
+    expect(res.result.status).toBe('completed');
+    expect((await raw(p.id)).stock).toBe(2);
+    expect(await movements()).toBe(before);
+    expect(calls('sendMessage')).toHaveLength(0); // no low-stock alert either
+    expect((await call((await import('../tgcloud/endpoints/adjustStock.js')), { productId: p.id, mode: 'add', quantity: 1 }, OWNER)).code).toBe('STOCK_OFF');
+  });
+
+  it('on again: each product returns to its own saved choice', async () => {
+    await ownerWithStore();
+    const tracked = (await call(saveProduct, { name: 'Gula', price: 1000, initialStock: 3 }, OWNER)).result;
+    const untracked = (await call(saveProduct, { name: 'Jasa', price: 5000, trackStock: false }, OWNER)).result;
+    await call(setupStore, { name: 'Toko Maju', stockEnabled: false }, OWNER);
+    const whileOff = (await call(saveProduct, { name: 'Baru', price: 1000 }, OWNER)).result; // created with counting off
+    await call(setupStore, { name: 'Toko Maju', stockEnabled: true }, OWNER);
+    const byName = Object.fromEntries((await catalogOf()).map((p) => [p.name, p.trackStock]));
+    expect(byName).toEqual({ Gula: 1, Jasa: 0, Baru: 0 }); // "Baru" never asked for counting, so it is not suddenly "sold out"
+    expect((await raw(tracked.id)).t).toBe(1);
+    expect((await raw(untracked.id)).t).toBe(0);
+    expect((await raw(whileOff.id)).t).toBe(0);
+  });
+
+  it('saving a product without the stock fields keeps its choice (form with stock hidden)', async () => {
+    await ownerWithStore();
+    const p = (await call(saveProduct, { name: 'Gula', price: 1000, initialStock: 3 }, OWNER)).result;
+    await call(saveProduct, { id: p.id, name: 'Gula Pasir', price: 1200 }, OWNER);
+    expect((await raw(p.id)).t).toBe(1);
+  });
+
+  it('/stok and the daily summary say stock counting is off', async () => {
+    await ownerWithStore({ lowStockAt: 5, stockEnabled: false });
+    await call(saveProduct, { name: 'Gula', price: 1000 }, OWNER);
+    await onMessage(msg('/stok'));
+    expect(calls('sendMessage').at(-1).params.text).toMatch(/Hitung stok sedang dimatikan|Stock counting is switched off/);
+  });
+});

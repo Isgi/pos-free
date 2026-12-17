@@ -61,7 +61,7 @@ The front-end keeps the same `clientKey` for retries after network/internal erro
 
 **Receipts.** `src/lib/receiptActions.ts`: printer path from `src/lib/printer.ts`
 (`ble` / `chrome` print page / `chat`); text layout from `tgcloud/lib/receipt.js` (shared);
-ESC/POS bytes from `src/lib/escpos.ts`; chat = endpoint `sendReceipt` (bot message).
+ESC/POS bytes from `src/lib/escpos.ts` (for printers the layout is built with `ascii: true`: accents/emoji are removed before aligning columns); chat = endpoint `sendReceipt` (bot message).
 
 **Bot.** `handlers/message.js` → `lib/botCommands.js`: `/laporan` (report with ◀ ▶ day buttons and an
 *Open the app* button), `/stok`, `/help`. `handlers/callback_query.js` handles the day buttons.

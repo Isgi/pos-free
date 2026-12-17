@@ -8,7 +8,7 @@ import { openLink, requestWriteAccess } from './telegram'
 import type { SaleDetail, Store } from './types'
 
 export function linesFor(sale: SaleDetail, store: Store | null, paper = loadPrinterSettings().paper) {
-  return receiptLines({ store, sale, items: sale.items, payments: sale.payments, cashierName: sale.cashierName, lang: currentLang() }, PAPER_COLUMNS[paper])
+  return receiptLines({ store, sale, items: sale.items, payments: sale.payments, cashierName: sale.cashierName, lang: currentLang(), ascii: true }, PAPER_COLUMNS[paper])
 }
 
 export async function sendToChat(saleId: number) {

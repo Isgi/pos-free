@@ -32,7 +32,7 @@ export default async function () {
   if (await kv.add(summaryKey, 1, { ttl })) {
     try {
       const report = await buildDailyReport(reportDate, tz);
-      const low = store.lowStockAt > 0 ? await lowStockProducts(store.lowStockAt, 15) : [];
+      const low = store.stockEnabled && store.lowStockAt > 0 ? await lowStockProducts(store.lowStockAt, 15) : [];
       const { retry } = await notifyOwners((lang) => {
         const parts = [reportMessage(report, store, lang, bt(lang).summary)];
         if (low.length) parts.push(lowStockMessage(low, lang, bt(lang).lowAlert));

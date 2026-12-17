@@ -14,6 +14,13 @@ const LABELS = {
 };
 export const receiptLabels = (lang) => LABELS[lang] ?? LABELS.en;
 
+// Thermal printers only know plain ASCII. For them: drop accents (é → e) and everything else
+// they cannot print (emoji, symbols) BEFORE the layout, so the price column stays aligned.
+export function toPrintable(text) {
+  const plain = String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '').replace(/\s+/g, ' ').trim();
+  return plain || '-';
+}
+
 // Text length in characters as people count them (an emoji is one, not two UTF-16 units).
 const chars = (text) => Array.from(String(text));
 const cut = (text, max) => chars(text).slice(0, Math.max(0, max)).join('');
@@ -49,12 +56,17 @@ function wrap(text, width) {
 
 /**
  * Returns [{ text, align: 'left'|'center', bold }]
- * @param {{ store: any, sale: any, items: any[], payments: any[], cashierName?: string | null, lang?: string }} data
+ * @param {{ store: any, sale: any, items: any[], payments: any[], cashierName?: string | null, lang?: string, ascii?: boolean }} data
  * @param {number} [width]
  * @returns {{ text: string, align: 'left' | 'center', bold: boolean }[]}
  */
-export function receiptLines({ store, sale, items, payments, cashierName, lang = 'en' }, width = 32) {
+export function receiptLines(data, width = 32) {
+  const { sale, payments, lang = 'en', ascii = false } = data;
   const L = receiptLabels(lang);
+  const clean = (s) => (ascii && s ? toPrintable(s) : s);
+  const store = data.store && ascii ? { ...data.store, name: clean(data.store.name), address: clean(data.store.address), phone: clean(data.store.phone), receiptFooter: clean(data.store.receiptFooter) } : data.store;
+  const items = ascii ? data.items.map((i) => ({ ...i, productName: clean(i.productName) })) : data.items;
+  const cashierName = clean(data.cashierName);
   const currency = store?.currency || 'IDR';
   const money = (n) => formatMoney(n, currency);
   const lines = [];

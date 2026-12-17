@@ -26,6 +26,7 @@ Built for small shops, warungs and cafés. UI in **English and Indonesian**.
 - Bot messages for the owner: low-stock alerts, daily sales summary, daily backup file
 - Bot commands `/laporan` (with day buttons) and `/stok` for owner and admin
 - Product photos stored on Telegram's file servers (free), cached on the phone
+- Stock counting is optional: switch it off for the whole shop, or per product
 - *Add to home screen* app icon
 - One file to change colors and fonts: `src/styles/theme.css`
 
