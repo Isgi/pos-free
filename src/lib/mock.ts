@@ -11,7 +11,7 @@ const now = () => Math.floor(Date.now() / 1000)
 const me: T.User = { id: 1, name: 'Demo Owner', username: 'demo', lang: navigator.language.slice(0, 2) }
 let store: T.Store | null = {
   id: 1, name: 'Demo Store', address: 'Jl. Contoh No. 1', phone: '0812-0000-0000', currency: 'IDR',
-  tzOffset: 420, logo: null, receiptFooter: 'Thank you!', createdAt: now(),
+  tzOffset: 420, logo: null, receiptFooter: 'Thank you!', createdAt: now(), reportHour: 21, lowStockAt: 5, backupEnabled: 1,
 }
 const categories: T.Category[] = [{ id: 1, name: 'Food', sort: 0 }, { id: 2, name: 'Drinks', sort: 1 }]
 let nextId = 100
@@ -42,7 +42,7 @@ const handlers: Record<string, (input: any) => unknown> = {
     permissions: ['store.update', 'staff.read', 'staff.invite', 'staff.manage', 'catalog.read', 'catalog.write', 'stock.adjust', 'sale.create', 'sale.readAll', 'report.read', 'receipt.send'],
     invitableRoles: ['admin', 'cashier'], needsSetup: !store,
   }),
-  setupStore: (input) => (store = { ...(store as T.Store), ...input }),
+  setupStore: (input) => (store = { ...(store as T.Store), ...input, backupEnabled: input.backupEnabled === false ? 0 : 1 }),
   redeemInvite: () => ({ userId: 1, role: 'owner', status: 'active' }),
   createInvite: ({ role }) => ({ role, expiresAt: now() + 86400, link: `https://t.me/demo_bot?startapp=inv_DEMO${nextId++}` }),
   listMembers: () => staff,

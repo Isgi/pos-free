@@ -26,6 +26,11 @@ same `CODE` (`fail('CODE'` in `tgcloud/`) to find where it is thrown.
 | `INVITE_INVALID` | used or older than 24 h | make a new link |
 | Bot doesn't answer messages (Cloudflare) | webhook missing/secret changed | `npm run cf:telegram -- <url>` |
 | Receipt "send to chat" fails, `CHAT_NOT_ALLOWED` | user never started the bot | open the bot chat, press Start |
+| No daily summary / backup / low-stock alert | owner never started the bot; `report_hour` off; hour not reached (store local time); already sent today | owner presses Start in the bot chat; check Store settings → *Messages from the bot*; logs: `notify owner … failed`. Cloudflare re-send today: `npx wrangler d1 execute DB --remote --command "DELETE FROM kv_store WHERE key LIKE 'daily:%'"` |
+| `/laporan` says only owner/admin | sender is a cashier or not a member | expected; owner/admin only |
+| Bot commands don't show in the menu | menu registered once on first message | send any message to the bot; Cloudflare: `DELETE FROM kv_store WHERE key = 'bot:commands:v1'` |
+| Product photo missing | Telegram file download failed (logs: `photo download failed`) | save the photo again in the product form |
+| Need to restore data | — | Cloudflare: `npm run cf:restore -- pos-backup-<date>.json > restore.sql`, then (after the user's OK) `npx wrangler d1 execute DB --remote --file restore.sql`. Telegram Serverless: not automated yet |
 | Printer: `NO_WRITABLE_CHARACTERISTIC` / not found | not BLE, or unknown service UUID | Printer → Advanced → service UUID; `docs/guide/09-printer.md` |
 | `OUT_OF_STOCK` but stock looks fine | cached catalog is old, or someone sold it meanwhile | the app refreshes the catalog after this error; check `stock_movements` for the product |
 | `PRICE_CHANGED` | a price was edited while the cart was open | the app reloads prices and goes back to the cart; pay again |

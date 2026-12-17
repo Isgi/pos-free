@@ -1,4 +1,4 @@
-# 7. Owner, staff and stock
+# 7. Owner, staff, stock and bot messages
 
 There are three roles:
 
@@ -31,3 +31,26 @@ Each link works **once** and only for **24 hours**. Make a new one for every per
 
 Owner only: **Staff** → tap **Turn off** next to the person. They can no longer use the app.
 Their past sales stay in the history.
+
+## Messages from the bot (owner)
+
+The bot can send you, in your Telegram chat:
+- **Low-stock alert** when a product drops to your alert level (default 5).
+- **Daily summary** of sales at a time you choose (default 21:00).
+- **Daily backup file** (`pos-backup-<date>.json`) — keep it; it can restore your store.
+
+Change these in the app: ☰ → **Manage Store** → **Store settings** → *Messages from the bot*.
+The bot can only message you after you opened its chat and pressed **Start** (or allowed it when
+the app asked).
+
+## Bot commands (owner and admin)
+
+Type these in the bot chat:
+- `/laporan` — today's sales report, with ◀ ▶ buttons for other days.
+- `/stok` — products running low.
+- `/help` — the list of commands.
+
+## App icon on your phone
+
+The cashier screen shows **Add to home screen** (also in ☰ → Account). Tap it to get an app icon
+on your phone that opens the cashier directly. Needs a recent Telegram version.

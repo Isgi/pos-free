@@ -84,7 +84,7 @@ export async function call<R>(name: string, input: object = {}): Promise<R> {
 
 export const api = {
   me: () => call<T.Me>('me'),
-  setupStore: (input: Partial<T.Store>) => call<T.Store>('setupStore', input),
+  setupStore: (input: Omit<Partial<T.Store>, 'backupEnabled'> & { backupEnabled?: boolean }) => call<T.Store>('setupStore', input),
   redeemInvite: (token?: string) => call<T.Member>('redeemInvite', token ? { token } : {}),
   createInvite: (role: T.Role) => call<{ link: string; expiresAt: number; role: T.Role }>('createInvite', { role }),
   listMembers: () => call<T.StaffMember[]>('listMembers'),

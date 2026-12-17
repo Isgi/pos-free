@@ -203,6 +203,17 @@
   "store.receiptFooterPlaceholder": "mis. Terima kasih, datang lagi ya!",
   "store.logo": "Pilih logo",
 
+  "home.bannerText": "Tambahkan aplikasi kasir ke layar utama HP supaya bisa dibuka sekali ketuk.",
+  "home.add": "Tambah ke layar utama",
+  "home.added": "Sudah ada di layar utama ✓",
+  "home.dismiss": "Sembunyikan",
+  "notify.title": "Pesan dari bot",
+  "notify.hint": "Dikirim ke chat Telegram pemilik.",
+  "notify.reportHour": "Ringkasan harian dan backup jam",
+  "notify.off": "Mati",
+  "notify.lowStockAt": "Peringatan stok menipis di",
+  "notify.lowStockHint": "Beri tahu saat stok produk turun ke angka ini. 0 = mati.",
+  "notify.backup": "File backup harian data toko",
   "account.language": "Bahasa",
 
   "error.generic": "Ada yang salah. Silakan coba lagi.",

@@ -21,7 +21,7 @@ Lucide icons, `telegram-web-app.js` (loaded in `index.html`). No router library:
 | `categories` | `Categories.tsx` | `saveCategory`, `deleteCategory` | — |
 | `staff` | `Staff.tsx` | `listMembers`, `createInvite`, `updateMember` | — |
 | `printer` | `PrinterSettings.tsx` | — | — |
-| `store` | `StoreSettings.tsx` | `setupStore` | — |
+| `store` | `StoreSettings.tsx` → `StoreForm.tsx` (incl. *Messages from the bot*: summary hour, low-stock level, backup) | `setupStore` | — |
 | `account` | `Account.tsx` | — | `21-account-tab` |
 | `/print` (outside Telegram, Chrome) | `PrintPage.tsx` | — | — |
 
@@ -42,6 +42,7 @@ Menus are hidden by role with `useApp().can(action)` — cosmetic only; the serv
 | `telegram.ts` | `window.Telegram.WebApp` wrapper: back button, haptics, links, write access, confirm |
 | `printer.ts`, `escpos.ts`, `receiptActions.ts` | BLE printing, ESC/POS bytes, print/chat choice (`method` setting) |
 | `image.ts` | resize photos to ≤ 320 px / ≤ 58 KB JPEG before upload |
+| `components/HomeScreen.tsx` | *Add to home screen* banner (cashier, dismissible) and row (Account); hidden when unsupported |
 | `useLoad.ts` | `{ data, error, loading, reload }` for one-off loads |
 
 ## Rules

@@ -63,8 +63,21 @@ The front-end keeps the same `clientKey` for retries after network/internal erro
 (`ble` / `chrome` print page / `chat`); text layout from `tgcloud/lib/receipt.js` (shared);
 ESC/POS bytes from `src/lib/escpos.ts`; chat = endpoint `sendReceipt` (bot message).
 
-**Bot messages.** `tgcloud/handlers/message.js` answers with a hint to tap *Open*.
-Cloudflare: webhook `POST /telegram` (secret header), registered by `npm run cf:telegram`.
+**Bot.** `handlers/message.js` → `lib/botCommands.js`: `/laporan` (report with ◀ ▶ day buttons and an
+*Open the app* button), `/stok`, `/help`. `handlers/callback_query.js` handles the day buttons.
+Cloudflare: webhook `POST /telegram` (secret header, `message` + `callback_query`), registered by
+`npm run cf:telegram`.
+
+**Notifications and backup.** Checkout → `lib/notify.js` (low-stock alert to owners). Every 10 min
+`tasks/dailyJobs.js` sends, after `store.report_hour` local time, the daily summary and then the
+JSON backup (`lib/backup.js`) to the owners' chats; once per day each.
+
+**Photos.** `saveProduct` stores photos on Telegram's file servers when the bot can message the
+uploader (`lib/photos.js`, value `tg:<file_id>`); `getProductImages` downloads them and returns data
+URLs; the app caches them in IndexedDB by `imageVersion`.
+
+**Home screen.** `src/components/HomeScreen.tsx`: banner on the cashier screen and a row in Account
+(`Telegram.WebApp.addToHomeScreen`, Telegram 8.0+).
 
 ## Code that is shared front-end ↔ back-end
 

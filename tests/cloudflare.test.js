@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { freshStore, BOT_TOKEN, apiCalls } from './helpers.js';
+import { freshStore, BOT_TOKEN, apiCalls, apiBehavior } from './helpers.js';
 import { FakeD1, applyMigrations } from './sdk/d1.js';
 import { verifyInitData, signInitData } from '../cloudflare/initData.js';
 import { endpoints } from '../cloudflare/endpoints.js';
@@ -70,6 +70,7 @@ describe('worker', () => {
   it('keeps photos in D1 without R2, and moves them to R2 when bound', async () => {
     const img = 'data:image/jpeg;base64,' + btoa('fake-jpeg-bytes');
     await apiCall('me', {});
+    apiBehavior.sendPhoto = () => ({ ok: false, error_code: 403, description: 'Forbidden: bot was blocked' }); // can't use Telegram storage
     const inD1 = await apiCall('saveProduct', { name: 'Kopi', price: 1000, image: img });
     let photos = await apiCall('getProductImages', { ids: [inD1.body.result.id] });
     expect(photos.body.result[0].image).toBe(img);
@@ -200,5 +201,46 @@ describe('checkout stock safety', () => {
       await apiCall('checkout', { clientKey: `kg-${q * 10}-sale`, items: [{ productId: id, quantity: q }], payment: { method: 'qris' } });
     }
     expect(stocks()).toEqual([4.4]);
+  });
+});
+
+describe('worker bot updates and cron', () => {
+  it('routes inline-button presses and runs daily jobs from the cron', async () => {
+    await apiCall('me', {});
+    await apiCall('setupStore', { name: 'Toko', reportHour: 0 });
+    const res = await worker.fetch(new Request('https://pos.example.workers.dev/telegram', {
+      method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': 's3cret' },
+      body: JSON.stringify({ update_id: 2, callback_query: { id: 'q', from: { id: 100 }, data: 'rep:2026-12-16', message: { chat: { id: 100 }, message_id: 1 } } }),
+    }), env, ctx);
+    expect(res.status).toBe(200);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(apiCalls.some((c) => c.method === 'editMessageText')).toBe(true);
+
+    let job;
+    await worker.scheduled({}, env, { waitUntil: (p) => { job = p; } });
+    await job;
+    expect(apiCalls.some((c) => c.method === 'sendMessage' && c.params.chat_id === 100)).toBe(true); // daily summary
+  });
+});
+
+describe('cron budget', () => {
+  it('worst cron run (5 rollbacks + daily summary) stays under 50 queries + subrequests', async () => {
+    await apiCall('me', {});
+    await apiCall('setupStore', { name: 'Toko', reportHour: 0, lowStockAt: 1000 });
+    for (let i = 0; i < 6; i++) {
+      env.DB.conn.exec(`INSERT INTO sales (client_key, cashier_id, subtotal, total, paid, status, created_at) VALUES ('stuck-${i}-key', 100, 1, 1, 1, 'pending', 1)`);
+    }
+    for (let i = 0; i < 20; i++) await apiCall('saveProduct', { name: `P${i}`, price: 1, initialStock: 1 });
+    let queries = 0;
+    const prepare = env.DB.prepare.bind(env.DB);
+    env.DB.prepare = (text) => { queries++; return prepare(text); };
+    const before = apiCalls.length;
+    let job;
+    await worker.scheduled({}, env, { waitUntil: (p) => { job = p; } });
+    await job;
+    const total = queries + (apiCalls.length - before);
+    console.info(`worst cron run: ${queries} queries + ${apiCalls.length - before} subrequests`);
+    expect(total).toBeLessThanOrEqual(50);
+    expect(env.DB.conn.prepare("SELECT count(*) AS n FROM sales WHERE status = 'failed'").get().n).toBe(5);
   });
 });

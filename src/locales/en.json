@@ -203,6 +203,17 @@
   "store.receiptFooterPlaceholder": "e.g. Thank you, come again!",
   "store.logo": "Choose logo",
 
+  "home.bannerText": "Add the cashier app to your home screen to open it in one tap.",
+  "home.add": "Add to home screen",
+  "home.added": "On your home screen ✓",
+  "home.dismiss": "Hide",
+  "notify.title": "Messages from the bot",
+  "notify.hint": "Sent to the owner's Telegram chat.",
+  "notify.reportHour": "Daily summary and backup at",
+  "notify.off": "Off",
+  "notify.lowStockAt": "Low-stock alert at",
+  "notify.lowStockHint": "Tell me when a product drops to this amount. 0 = off.",
+  "notify.backup": "Daily backup file of the store data",
   "account.language": "Language",
 
   "error.generic": "Something went wrong. Please try again.",

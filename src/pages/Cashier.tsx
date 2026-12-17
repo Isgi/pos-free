@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { BottomNav, Drawer } from '@/components/Nav'
 import { Empty, ErrorBox, Header, Loading, Page } from '@/components/Layout'
 import { ProductCard } from '@/components/ProductCard'
+import { HomeScreenBanner } from '@/components/HomeScreen'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useApp } from '@/lib/app'
@@ -68,6 +69,7 @@ export default function Cashier() {
         </button>
       </div>
       <Page>
+        <HomeScreenBanner />
         {loading && !data ? <Loading /> : error ? <ErrorBox error={error} onRetry={reload} /> : products.length === 0 ? (
           <Empty text={data?.products.length ? t('cashier.noMatch') : t('cashier.noProducts')}>
             {!data?.products.length && can('catalog.write') && (

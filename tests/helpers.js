@@ -8,14 +8,37 @@ export const BOT_TOKEN = '123456:TEST';
 export const apiCalls = [];
 export const apiBehavior = {};
 
-vi.stubGlobal('fetch', async (url, init) => {
+// Fake Telegram file storage: sendPhoto/sendDocument keep the bytes, getFile + the
+// file URL give them back.
+export const tgFiles = new Map();
+
+async function readParams(init) {
+  if (!(init.body instanceof FormData)) return JSON.parse(init.body);
+  const params = {};
+  for (const [k, v] of init.body) params[k] = typeof v === 'string' ? v : { bytes: new Uint8Array(await v.arrayBuffer()), name: v.name, type: v.type };
+  return params;
+}
+
+function defaultResult(method, params) {
+  if (method === 'getMe') return { id: 1, username: 'test_bot' };
+  if (method === 'sendPhoto' || method === 'sendDocument') {
+    const fileId = `file${tgFiles.size + 1}`;
+    tgFiles.set(fileId, params.photo ?? params.document);
+    return { message_id: 77, photo: method === 'sendPhoto' ? [{ file_id: `${fileId}-small` }, { file_id: fileId }] : undefined, document: { file_id: fileId } };
+  }
+  if (method === 'getFile') return { file_id: params.file_id, file_path: `photos/${params.file_id}` };
+  return true;
+}
+
+vi.stubGlobal('fetch', async (url, init = {}) => {
+  const file = /^https:\/\/api\.telegram\.org\/file\/bot[^/]+\/photos\/(.+)$/.exec(String(url));
+  if (file) return tgFiles.has(file[1]) ? new Response(tgFiles.get(file[1]).bytes) : new Response('nope', { status: 404 });
   const m = /^https:\/\/api\.telegram\.org\/bot[^/]+\/(\w+)$/.exec(String(url));
   if (!m) throw new Error(`unexpected fetch ${url}`);
   const method = m[1];
-  const params = JSON.parse(init.body);
+  const params = await readParams(init);
   apiCalls.push({ method, params });
-  const body = apiBehavior[method]?.(params)
-    ?? { ok: true, result: method === 'getMe' ? { id: 1, username: 'test_bot' } : true };
+  const body = apiBehavior[method]?.(params) ?? { ok: true, result: defaultResult(method, params) };
   return new Response(JSON.stringify(body));
 });
 
@@ -23,6 +46,7 @@ export function freshStore(extraEnv = {}) {
   const env = { DB: applyMigrations(new FakeD1()), BOT_TOKEN, ...extraEnv };
   setEnv(env);
   apiCalls.length = 0;
+  tgFiles.clear();
   for (const k of Object.keys(apiBehavior)) delete apiBehavior[k];
   return env;
 }

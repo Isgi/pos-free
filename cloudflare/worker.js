@@ -1,7 +1,7 @@
 // Cloudflare Worker: serves the Mini App (dist/ via the ASSETS binding) and runs
 // the same tgcloud/ endpoints, handlers and tasks as Telegram Serverless.
 //   POST /api/<name>       Mini App calls (header: Authorization: tma <initData>)
-//   POST /telegram         Bot webhook (header: X-Telegram-Bot-Api-Secret-Token)
+//   POST /telegram         Bot webhook: messages + inline buttons (header: X-Telegram-Bot-Api-Secret-Token)
 //   POST /telegram/setup   Registers the webhook + menu button (header: X-Setup-Secret)
 //   GET  /img/<key>        Product photos from R2 (only if the IMAGES bucket is bound)
 
@@ -13,6 +13,8 @@ import { endpoints } from './endpoints.js';
 import { getMember } from '../tgcloud/lib/auth.js';
 import { can } from '../tgcloud/lib/permissions.js';
 import handleMessage from '../tgcloud/handlers/message.js';
+import handleCallbackQuery from '../tgcloud/handlers/callback_query.js';
+import dailyJobs from '../tgcloud/tasks/dailyJobs.js';
 import reconcilePending from '../tgcloud/tasks/reconcilePending.js';
 import { api } from './sdk/index.js';
 
@@ -60,9 +62,11 @@ async function callEndpoint(request, env, name) {
 async function telegramWebhook(request, env, ctx) {
   if (!sameSecret(request.headers.get('X-Telegram-Bot-Api-Secret-Token'), env.WEBHOOK_SECRET)) return new Response('Forbidden', { status: 403 });
   const update = await request.json().catch(() => null);
+  // Answer Telegram at once; a slow handler must not cause redelivery.
   if (update?.message) {
-    // Answer Telegram at once; a slow handler must not cause redelivery.
     ctx.waitUntil(handleMessage(update.message, { update }).catch((e) => console.error('message handler failed', e)));
+  } else if (update?.callback_query) {
+    ctx.waitUntil(handleCallbackQuery(update.callback_query, { update }).catch((e) => console.error('callback handler failed', e)));
   }
   return new Response('ok');
 }
@@ -70,7 +74,7 @@ async function telegramWebhook(request, env, ctx) {
 async function setupTelegram(request, env) {
   if (!sameSecret(request.headers.get('X-Setup-Secret'), env.WEBHOOK_SECRET)) return new Response('Forbidden', { status: 403 });
   const origin = new URL(request.url).origin;
-  await api.setWebhook({ url: `${origin}/telegram`, secret_token: env.WEBHOOK_SECRET, allowed_updates: ['message'], drop_pending_updates: true });
+  await api.setWebhook({ url: `${origin}/telegram`, secret_token: env.WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
   await api.setChatMenuButton({ menu_button: { type: 'web_app', text: 'Open', web_app: { url: `${origin}/` } } });
   const me = await api.getMe();
   return json({ ok: true, bot: me.username, miniAppUrl: `${origin}/`, webhook: `${origin}/telegram` });
@@ -93,6 +97,10 @@ export default {
 
   async scheduled(_event, env, ctx) {
     setEnv(env);
-    ctx.waitUntil(reconcilePending({}, { task: { name: 'reconcilePending' } }));
+    // Same order as on Telegram Serverless: rollbacks first, then daily summary/backup.
+    ctx.waitUntil((async () => {
+      await reconcilePending({}, { task: { name: 'reconcilePending' } });
+      await dailyJobs({}, { task: { name: 'dailyJobs' } });
+    })().catch((e) => console.error('scheduled job failed', e)));
   },
 };

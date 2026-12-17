@@ -66,6 +66,7 @@ export function image(input, field, { maxLength = 60_000 } = {}) {
   const value = input?.[field];
   if (value === undefined || value === null || value === '') return null;
   if (typeof value === 'string' && /^\/img\/[a-f0-9]{64}\.(png|jpg|webp)$/.test(value)) return value;
+  // Telegram file ids are only produced by the server (lib/photos.js), never accepted from the client.
   if (typeof value !== 'string' || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
     throw new ValidationError(field, `${field} must be an image`);
   }

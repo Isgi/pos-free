@@ -11,6 +11,8 @@
 | "No access yet" when *you* open it | Someone else opened the app first and became owner. Note the **Telegram ID** shown on that screen and ask your AI assistant to make you the owner (Telegram: `npx tgcloud run tasks/setOwner '{ userId: <your id> }'`; Cloudflare: a one-time database change, see the skill's *Staff* section) |
 | A staff member sees "invite link already used or expired" | Make a new invite link |
 | "Allow the bot to send you messages" | Open the bot chat, press **Start**, try again |
+| No daily summary, backup or stock alert | Open the bot chat and press **Start**; check ☰ → Manage Store → Store settings → *Messages from the bot* |
+| Lost data, have a backup file | Send the backup file to your AI assistant's folder and ask it to restore (Cloudflare) |
 | Changes don't appear in Telegram | Deploy again (`npm run deploy:telegram` or `npm run deploy:cloudflare`), then close and reopen the Mini App |
 | `push` says the cloud has changed (Telegram) | Someone deployed from another computer. Run `npx tgcloud pull` first |
 

@@ -5,11 +5,14 @@ import { PRODUCT_COLUMNS, parseProduct } from '../lib/catalog.js';
 import { num } from '../lib/validate.js';
 import { changeStock } from '../lib/stock.js';
 import { now } from '../lib/util.js';
+import { uploadToTelegram } from '../lib/photos.js';
 
 // Creates (no id) or updates a product. Stock is changed only via adjustStock,
 // except `initialStock` on create, which is recorded as a purchase movement.
 export default endpoint('catalog.write', async (input, { user }) => {
   const p = parseProduct(input);
+  // Prefer Telegram's file storage; keep the data URL if the bot can't message this user.
+  if (p.image?.startsWith('data:')) p.image = (await uploadToTelegram(p.image, user.id)) ?? p.image;
   if (p.categoryId) {
     const cat = await db.get(sql`SELECT id FROM categories WHERE id = ${p.categoryId} AND is_active = 1`);
     if (!cat) throw fail('INVALID_INPUT', 'Category not found', { field: 'categoryId' });

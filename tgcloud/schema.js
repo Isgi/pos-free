@@ -26,6 +26,11 @@ export const store = table('store', {
   tzOffset: integer('tz_offset').notNull().default(420),
   logo: text('logo'), // small data URL, resized in the browser
   receiptFooter: text('receipt_footer'),
+  // Daily summary + backup to the owner's chat at this local hour (0–23); null = off.
+  reportHour: integer('report_hour').default(21),
+  // Tell the owner when a product's stock drops to this or below; 0 = off.
+  lowStockAt: real('low_stock_at').notNull().default(5),
+  backupEnabled: integer('backup_enabled').notNull().default(1),
   createdAt: integer('created_at').notNull(),
 });
 

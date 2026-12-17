@@ -1,0 +1,181 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { freshStore, tg, call, apiCalls, apiBehavior } from './helpers.js';
+import { db, sql } from '../cloudflare/sdk/db.js';
+import { bytesToBase64, base64ToBytes } from '../tgcloud/lib/base64.js';
+import { crossedLowStock } from '../tgcloud/lib/notify.js';
+import * as me from '../tgcloud/endpoints/me.js';
+import * as setupStore from '../tgcloud/endpoints/setupStore.js';
+import * as saveProduct from '../tgcloud/endpoints/saveProduct.js';
+import * as getProductImages from '../tgcloud/endpoints/getProductImages.js';
+import * as checkout from '../tgcloud/endpoints/checkout.js';
+import * as createInvite from '../tgcloud/endpoints/createInvite.js';
+import * as redeemInvite from '../tgcloud/endpoints/redeemInvite.js';
+import dailyJobs from '../tgcloud/tasks/dailyJobs.js';
+import onMessage from '../tgcloud/handlers/message.js';
+import onButton from '../tgcloud/handlers/callback_query.js';
+
+const OWNER = tg(100);
+const calls = (method) => apiCalls.filter((c) => c.method === method);
+const IMG = 'data:image/jpeg;base64,' + bytesToBase64(Uint8Array.from([255, 216, 255, 1, 2, 3, 250, 251]));
+let n = 0;
+const sale = (productId, quantity) => ({ clientKey: `feat-${++n}-key`, items: [{ productId, quantity }], payment: { method: 'qris' } });
+const msg = (text, from = 100) => ({ chat: { id: from, type: 'private' }, from: { id: from, language_code: 'en' }, text });
+
+async function ownerWithStore(extra = {}) {
+  await call(me, {}, OWNER);
+  await call(setupStore, { name: 'Toko Maju', tzOffset: 420, ...extra }, OWNER);
+}
+
+beforeEach(() => { freshStore(); });
+afterEach(() => { vi.useRealTimers(); });
+
+describe('base64', () => {
+  it('round-trips any bytes', () => {
+    for (const len of [0, 1, 2, 3, 4, 255]) {
+      const bytes = Uint8Array.from({ length: len }, (_, i) => (i * 37) % 256);
+      const b64 = bytesToBase64(bytes);
+      expect(b64).toBe(Buffer.from(bytes).toString('base64'));
+      expect([...base64ToBytes(b64)]).toEqual([...bytes]);
+    }
+  });
+});
+
+describe('product photos on Telegram', () => {
+  beforeEach(() => ownerWithStore());
+
+  it('stores the photo as a Telegram file and serves it back', async () => {
+    const p = (await call(saveProduct, { name: 'Kopi', price: 1000, image: IMG }, OWNER)).result;
+    expect(calls('sendPhoto')[0].params.chat_id).toBe('100');
+    expect(calls('deleteMessage')).toHaveLength(1);
+    expect((await db.get(sql`SELECT image FROM products WHERE id = ${p.id}`)).image).toBe('tg:file1');
+    expect((await call(getProductImages, { ids: [p.id] }, OWNER)).result).toEqual([{ id: p.id, imageVersion: 1, image: IMG }]);
+  });
+
+  it('keeps the photo in the database when the bot cannot message the user', async () => {
+    apiBehavior.sendPhoto = () => ({ ok: false, error_code: 403, description: 'Forbidden' });
+    const p = (await call(saveProduct, { name: 'Kopi', price: 1000, image: IMG }, OWNER)).result;
+    expect((await db.get(sql`SELECT image FROM products WHERE id = ${p.id}`)).image).toBe(IMG);
+  });
+
+  it('never accepts a Telegram file id from the client', async () => {
+    expect((await call(saveProduct, { name: 'X', price: 1, image: 'tg:someone-elses-file' }, OWNER)).code).toBe('INVALID_INPUT');
+  });
+});
+
+describe('low-stock alert', () => {
+  beforeEach(() => ownerWithStore({ lowStockAt: 5 }));
+
+  it('tells the owner once, when stock drops to the alert level', async () => {
+    const p = (await call(saveProduct, { name: 'Gula', price: 1000, initialStock: 7 }, OWNER)).result;
+    await call(checkout, sale(p.id, 1), OWNER); // 7 → 6
+    expect(calls('sendMessage')).toHaveLength(0);
+    await call(checkout, sale(p.id, 2), OWNER); // 6 → 4
+    expect(calls('sendMessage')).toHaveLength(1);
+    expect(calls('sendMessage')[0].params).toMatchObject({ chat_id: 100, parse_mode: 'HTML' });
+    expect(calls('sendMessage')[0].params.text).toContain('Gula');
+    await call(checkout, sale(p.id, 1), OWNER); // 4 → 3: already low, no repeat
+    expect(calls('sendMessage')).toHaveLength(1);
+  });
+
+  it('never breaks the sale when the message fails', async () => {
+    const p = (await call(saveProduct, { name: 'Gula', price: 1000, initialStock: 6 }, OWNER)).result;
+    apiBehavior.sendMessage = () => ({ ok: false, error_code: 403, description: 'blocked' });
+    expect((await call(checkout, sale(p.id, 3), OWNER)).result.status).toBe('completed');
+  });
+
+  it('is off at level 0', () => {
+    expect(crossedLowStock([{ product: { trackStock: 1, stock: 3, name: 'A' }, quantity: 3 }], 0)).toEqual([]);
+  });
+});
+
+describe('daily summary and backup', () => {
+  it('waits for the hour, then sends summary, then backup, once per day', async () => {
+    await ownerWithStore({ reportHour: 21 });
+    const p = (await call(saveProduct, { name: 'Kopi', price: 15000, initialStock: 10 }, OWNER)).result;
+    await call(checkout, sale(p.id, 2), OWNER);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T10:00:00Z')); // 17:00 WIB
+    expect(await dailyJobs()).toBe('not yet');
+    vi.setSystemTime(new Date('2026-12-17T14:05:00Z')); // 21:05 WIB
+    expect(await dailyJobs()).toBe('summary');
+    expect(calls('sendMessage').at(-1).params.text).toContain('2026-12-17');
+    expect(await dailyJobs()).toBe('backup');
+    const doc = calls('sendDocument')[0].params;
+    expect(doc.chat_id).toBe('100');
+    expect(doc.document.name).toBe('pos-backup-2026-12-17.json');
+    const backup = JSON.parse(new TextDecoder().decode(doc.document.bytes));
+    expect(backup.tables.products[0].name).toBe('Kopi');
+    expect(backup.tables.sales).toHaveLength(1);
+    expect(await dailyJobs()).toBe('done');
+  });
+
+  it('does nothing when turned off', async () => {
+    await ownerWithStore({ reportHour: null });
+    expect(await dailyJobs()).toBe('off');
+  });
+});
+
+describe('bot commands', () => {
+  beforeEach(() => ownerWithStore({ lowStockAt: 5 }));
+
+  it('/laporan for the owner, with day buttons; refused for strangers', async () => {
+    await onMessage(msg('/laporan'));
+    const reply = calls('sendMessage').at(-1).params;
+    expect(reply.parse_mode).toBe('HTML');
+    expect(reply.text).toContain('Toko Maju');
+    expect(reply.reply_markup.inline_keyboard[0][0].callback_data).toMatch(/^rep:\d{4}-\d{2}-\d{2}$/);
+    expect(reply.reply_markup.inline_keyboard[1][0].url).toBe('https://t.me/test_bot?startapp=report');
+    await onMessage(msg('/laporan', 999));
+    expect(calls('sendMessage').at(-1).params.text).toMatch(/only the owner or an admin/i);
+  });
+
+  it('cashiers cannot use /laporan or /stok', async () => {
+    const inv = await call(createInvite, { role: 'cashier' }, OWNER);
+    await call(redeemInvite, { token: inv.result.token }, tg(200));
+    await onMessage(msg('/stok', 200));
+    expect(calls('sendMessage').at(-1).params.text).toMatch(/only the owner or an admin/i);
+  });
+
+  it('/stok lists products at or below the alert level', async () => {
+    await call(saveProduct, { name: 'Gula', price: 1, initialStock: 2 }, OWNER);
+    await call(saveProduct, { name: 'Kopi', price: 1, initialStock: 50 }, OWNER);
+    await onMessage(msg('/stok'));
+    const text = calls('sendMessage').at(-1).params.text;
+    expect(text).toContain('Gula');
+    expect(text).not.toContain('Kopi');
+  });
+
+  it('registers the command menu only once', async () => {
+    await onMessage(msg('/help'));
+    await onMessage(msg('hello'));
+    expect(calls('setMyCommands')).toHaveLength(2); // en + id, first time only
+  });
+
+  it('day buttons edit the report; strangers get an alert', async () => {
+    await onButton({ id: 'q1', from: { id: 100 }, data: 'rep:2026-12-16', message: { chat: { id: 100 }, message_id: 5 } });
+    expect(calls('editMessageText')[0].params.text).toContain('2026-12-16');
+    expect(calls('answerCallbackQuery').at(-1).params).toEqual({ callback_query_id: 'q1' });
+    await onButton({ id: 'q2', from: { id: 999 }, data: 'rep:2026-12-16', message: { chat: { id: 999 }, message_id: 6 } });
+    expect(calls('answerCallbackQuery').at(-1).params.show_alert).toBe(true);
+  });
+});
+
+describe('backup restore', () => {
+  it('a backup file restores into an empty database', async () => {
+    const { backupToSql } = await import('../scripts/backup-to-sql.mjs');
+    const { FakeD1, applyMigrations } = await import('./sdk/d1.js');
+    await ownerWithStore({ reportHour: 0 });
+    const p = (await call(saveProduct, { name: "Kopi 'Tubruk'", price: 15000, initialStock: 10 }, OWNER)).result;
+    await call(checkout, sale(p.id, 3), OWNER);
+    await dailyJobs(); // summary
+    await dailyJobs(); // backup
+    const backup = JSON.parse(new TextDecoder().decode(calls('sendDocument')[0].params.document.bytes));
+    const fresh = applyMigrations(new FakeD1());
+    fresh.exec(backupToSql(backup));
+    const row = fresh.conn.prepare('SELECT name, stock FROM products').get();
+    expect({ ...row }).toEqual({ name: "Kopi 'Tubruk'", stock: 7 });
+    expect(fresh.conn.prepare('SELECT count(*) AS n FROM sales').get().n).toBe(1);
+    expect(fresh.conn.prepare("SELECT value FROM kv_store WHERE key = 'store:owner'").get().value).toBe('100');
+    expect(() => backupToSql({ app: 'other' })).toThrow();
+  });
+});

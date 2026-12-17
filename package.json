@@ -14,7 +14,8 @@
     "deploy:cloudflare": "npm run build && wrangler deploy",
     "cf:db": "wrangler d1 migrations apply DB --remote",
     "cf:telegram": "node scripts/cf-telegram-setup.mjs",
-    "cf:dev": "npm run build && wrangler dev"
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:restore": "node scripts/backup-to-sql.mjs"
   },
   "dependencies": {
     "@fontsource/rubik": "^5.3.1",

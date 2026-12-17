@@ -27,7 +27,8 @@ migrations_dir = "cloudflare/migrations"
 # [[r2_buckets]]
 # binding = "IMAGES"
 
-# Rolls back checkouts that crashed half-way (tgcloud/tasks/reconcilePending.js). UTC.
+# Every 10 min: roll back crashed checkouts, then the daily summary/backup when due
+# (tgcloud/tasks/reconcilePending.js, tgcloud/tasks/dailyJobs.js). UTC.
 [triggers]
 crons = ["*/10 * * * *"]
 

@@ -19,6 +19,8 @@ interface WebApp {
   showConfirm?(message: string, cb: (ok: boolean) => void): void
   openLink?(url: string, options?: { try_instant_view?: boolean }): void
   openTelegramLink?(url: string): void
+  addToHomeScreen?(): void
+  checkHomeScreenStatus?(cb: (status: 'unsupported' | 'unknown' | 'added' | 'missed') => void): void
   Serverless?: { call(name: string, input: object, cb: ServerlessCallback): void }
 }
 
@@ -89,4 +91,16 @@ export function shareLink(url: string, text: string) {
   const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`
   if (webApp?.openTelegramLink) webApp.openTelegramLink(share)
   else window.open(share, '_blank', 'noopener')
+}
+
+// "Add to Home Screen" (Telegram 8.0+): an app icon on the phone's home screen.
+export type HomeScreenStatus = 'unsupported' | 'unknown' | 'added' | 'missed'
+export function homeScreenStatus(): Promise<HomeScreenStatus> {
+  return new Promise((resolve) => {
+    if (!webApp?.checkHomeScreenStatus || !webApp.isVersionAtLeast?.('8.0')) return resolve('unsupported')
+    webApp.checkHomeScreenStatus(resolve)
+  })
+}
+export function addToHomeScreen() {
+  webApp?.addToHomeScreen?.()
 }

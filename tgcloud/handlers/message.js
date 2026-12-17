@@ -1,12 +1,8 @@
-import { api } from 'sdk';
+import { handleCommand } from '../lib/botCommands.js';
 
-// Any message to the bot: reply with a button that opens the POS Mini App.
-// The button uses the Mini App URL set in @BotFather (Main Mini App).
+// Private messages to the bot: /laporan, /stok, /help; anything else gets a hint
+// to tap "Open". Logic lives in lib/botCommands.js (shared with Cloudflare).
 export default async function (message) {
-  if (message.chat.type !== 'private') return;
-  const lang = message.from?.language_code?.startsWith('id') ? 'id' : 'en';
-  const text = lang === 'id'
-    ? 'Halo! Ketuk tombol "Open" / "Buka" di bawah untuk membuka aplikasi kasir.'
-    : 'Hi! Tap the "Open" button below to open the cashier app.';
-  await api.sendMessage({ chat_id: message.chat.id, text });
+  if (message.chat?.type !== 'private') return;
+  await handleCommand(message);
 }

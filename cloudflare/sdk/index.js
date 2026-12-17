@@ -67,18 +67,49 @@ export const kv = {
 };
 export const cache = kv;
 
+// A file to upload (same shape as Telegram Serverless' InputFile).
+export class InputFile {
+  constructor(bytes, filename, { type } = {}) {
+    this.bytes = bytes;
+    this.filename = filename;
+    this.type = type ?? 'application/octet-stream';
+  }
+}
+
+// Top-level InputFile params are sent as multipart/form-data, like the Bot API expects.
+function encode(params) {
+  if (!Object.values(params).some((v) => v instanceof InputFile)) {
+    return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) };
+  }
+  const form = new FormData();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null) continue;
+    if (v instanceof InputFile) form.append(k, new Blob([v.bytes], { type: v.type }), v.filename);
+    else form.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+  }
+  return { body: form };
+}
+
+const botUrl = (method) => `https://api.telegram.org/bot${getEnv().BOT_TOKEN}/${method}`;
+
+async function call(method, params = {}) {
+  const res = await fetch(botUrl(method), { method: 'POST', ...encode(params) });
+  const body = await res.json().catch(() => ({ ok: false, error_code: res.status, description: res.statusText }));
+  if (!body.ok) throw new BotApiError(body.error_code, body.description, method, body.parameters);
+  return body.result;
+}
+
+// Same helper as Telegram Serverless: bytes of a file by file_id (two subrequests).
+async function getFileContent(fileId) {
+  const file = await call('getFile', { file_id: typeof fileId === 'string' ? fileId : fileId?.file_id });
+  const res = await fetch(`https://api.telegram.org/file/bot${getEnv().BOT_TOKEN}/${file.file_path}`);
+  if (!res.ok) throw new BotApiError(res.status, 'File download failed', 'getFileContent');
+  return new Uint8Array(await res.arrayBuffer());
+}
+
 // Telegram Bot API with the bot token kept in the Worker secret BOT_TOKEN.
 export const api = new Proxy({}, {
-  get: (_, method) => async (params = {}) => {
-    const res = await fetch(`https://api.telegram.org/bot${getEnv().BOT_TOKEN}/${String(method)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(params),
-    });
-    const body = await res.json().catch(() => ({ ok: false, error_code: res.status, description: res.statusText }));
-    if (!body.ok) throw new BotApiError(body.error_code, body.description, String(method), body.parameters);
-    return body.result;
-  },
+  get: (_, method) => (method === 'getFileContent' ? getFileContent : (params) => call(String(method), params)),
 });
 
 export const tasks = {

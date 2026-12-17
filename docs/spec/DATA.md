@@ -9,16 +9,16 @@ products are never deleted (`is_active = 0`). Queries use raw `sql` with camelCa
 | Table | Purpose | Key columns |
 |---|---|---|
 | `users` | everyone who opened the app | `id` = Telegram user id, `name`, `username`, `lang` |
-| `store` | the store profile (one row, `id = 1`) | `name`, `address`, `phone`, `currency` (IDR), `tz_offset` (minutes, WIB 420), `logo`, `receipt_footer` |
+| `store` | the store profile (one row, `id = 1`) | `name`, `address`, `phone`, `currency` (IDR), `tz_offset` (minutes, WIB 420), `logo`, `receipt_footer`, `report_hour` (local hour of summary + backup, NULL = off), `low_stock_at` (0 = off), `backup_enabled` |
 | `members` | who may use the store | `user_id` PK, `role` owner\|admin\|cashier, `status` active\|inactive, `invited_by` |
 | `invites` | staff invite links | `token` PK, `role`, `created_by`, `expires_at`, `used_by`, `used_at` |
 | `categories` | product groups | `name`, `sort`, `is_active` |
-| `products` | what is sold | `price`, `cost_price`, `unit`, `sku`, `barcode`, `image` (data URL or `/img/…`), `image_version` (+1 per photo change), `track_stock`, `stock`, `is_active` |
+| `products` | what is sold | `price`, `cost_price`, `unit`, `sku`, `barcode`, `image` (`tg:<file_id>` Telegram file, data URL, or `/img/…` R2), `image_version` (+1 per photo change), `track_stock`, `stock`, `is_active` |
 | `stock_movements` | every stock change (history) | `product_id`, `type` sale\|purchase\|adjustment\|return, `quantity` (signed), `reference_type/id` (sale), `user_id`, `note` |
 | `sales` | one per checkout | `client_key` UNIQUE (idempotency), `receipt_number`, `cashier_id`, `subtotal`, `discount`, `tax`, `total`, `paid` (cash given), `change_due`, `status` pending\|completed\|failed |
 | `sale_items` | lines of a sale | `product_name`, `unit_price` (snapshots), `quantity`, `subtotal` |
 | `payments` | how a sale was paid | `method` cash\|transfer\|qris, `amount` (= sale total, not cash given), `reference_number` |
-| `kv_store` | Cloudflare only: key-value (`store:owner`, `rcpt:<YYYYMMDD>`) | `key`, `value` (JSON), `expires_at` |
+| `kv_store` | Cloudflare only: key-value (`store:owner`, `rcpt:<YYYYMMDD>`, `daily:summary|backup:<date>`, `bot:commands:v1`) | `key`, `value` (JSON), `expires_at` |
 
 Invariants (keep them true in every change):
 - `products.stock` changes only together with a `stock_movements` row (`changeStock()`, checkout).
@@ -34,5 +34,7 @@ Invariants (keep them true in every change):
    `ALTER TABLE products ADD COLUMN note TEXT;` — never edit an applied migration. Then
    `npm run deploy:cloudflare` and `npm run cf:db`.
 4. `npm test` — the migration-vs-schema test catches mismatches.
+
+Migrations so far: `0001_init.sql`, `0002_notifications.sql` (store `report_hour`, `low_stock_at`, `backup_enabled`).
 
 Read data by hand (Cloudflare): `npx wrangler d1 execute DB --remote --command "SELECT …"`.

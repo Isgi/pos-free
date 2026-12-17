@@ -6,6 +6,7 @@ import { computeTotals, changeDue, lineSubtotal } from './money.js';
 import { localDate } from './time.js';
 import { text, int, num, oneOf } from './validate.js';
 import { getStore } from './store.js';
+import { alertLowStock } from './notify.js';
 import { now } from './util.js';
 
 export const PAYMENT_METHODS = ['cash', 'transfer', 'qris'];
@@ -142,6 +143,7 @@ export async function checkout(input, userId) {
     await rollbackSale(saleId, userId, stockTaken && !movementsSaved ? tracked : null);
     throw e;
   }
+  await alertLowStock(tracked, await getStore());
   return getSaleDetail(saleId);
 }
 
@@ -204,7 +206,7 @@ export async function rollbackSale(saleId, userId = null, unrecordedLines = null
   return true;
 }
 
-export async function rollbackStalePending(limit = 10) {
+export async function rollbackStalePending(limit = 5) {
   const stale = await db.all(sql`
     SELECT id FROM sales WHERE status = 'pending' AND created_at < ${now() - PENDING_TIMEOUT} ORDER BY id LIMIT ${limit}`);
   let count = 0;

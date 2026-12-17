@@ -3,7 +3,9 @@
   // Background jobs (cron is UTC). This block is the full set of schedules.
   "schedules": {
     // Gives stock back for checkouts that crashed half-way (see tgcloud/lib/sales.js).
-    "reconcile-pending": { "task": "reconcilePending", "cron": "*/10 * * * *" }
+    "reconcile-pending": { "task": "reconcilePending", "cron": "*/10 * * * *" },
+    // Daily summary + backup to the owner at store.report_hour (local time, checked every 10 min).
+    "daily-jobs": { "task": "dailyJobs", "cron": "5-59/10 * * * *" }
   },
   "static": {
     // The Mini App's build output (npm run build → dist/).

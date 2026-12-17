@@ -4,6 +4,7 @@ import { Header, ListRow, Page, SectionTitle } from '@/components/Layout'
 import { useApp } from '@/lib/app'
 import { setLang, t, useLang, type Lang, type MessageKey } from '@/lib/i18n'
 import { telegramUser } from '@/lib/telegram'
+import { HomeScreenRow } from '@/components/HomeScreen'
 
 // Design: 21-account-tab.png
 export default function Account() {
@@ -28,6 +29,7 @@ export default function Account() {
         <Choice<Lang> value={lang} onChange={setLang} options={[{ value: 'id', label: 'Bahasa Indonesia' }, { value: 'en', label: 'English' }]} />
         {can('catalog.write') && <ListRow label={t('nav.manage')} onClick={() => go({ name: 'manage' })} />}
         <ListRow label={t('nav.printer')} onClick={() => go({ name: 'printer' })} />
+        <HomeScreenRow />
         <p className="mt-6 text-base font-medium">POS v{__APP_VERSION__}</p>
       </Page>
       <BottomNav active="account" />

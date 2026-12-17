@@ -63,8 +63,8 @@ export function ensureImages(products: Product[]): Promise<void> {
     await loadFromDb()
     for (const p of products) if (!p.hasImage && memory.has(p.id)) await store(p.id, null)
     const ids = staleIds(products, memory)
-    for (let i = 0; i < ids.length; i += 50) {
-      const rows = await api.getProductImages(ids.slice(i, i + 50))
+    for (let i = 0; i < ids.length; i += 10) { // server limit (Telegram-stored photos are downloaded one by one)
+      const rows = await api.getProductImages(ids.slice(i, i + 10))
       for (const r of rows) await store(r.id, { version: r.imageVersion, image: r.image })
       notify()
     }

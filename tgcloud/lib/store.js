@@ -6,7 +6,8 @@ import { getMember } from './auth.js';
 export async function getStore() {
   return db.get(sql`
     SELECT id, name, address, phone, currency, tz_offset AS tzOffset, logo,
-           receipt_footer AS receiptFooter, created_at AS createdAt
+           receipt_footer AS receiptFooter, report_hour AS reportHour, low_stock_at AS lowStockAt,
+           backup_enabled AS backupEnabled, created_at AS createdAt
     FROM store WHERE id = 1`);
 }
 
@@ -21,6 +22,11 @@ export async function claimOwnerIfFree(userId) {
     VALUES (${userId}, 'owner', 'active', ${now()})
     ON CONFLICT (user_id) DO NOTHING`);
   return getMember(userId);
+}
+
+// Active owners: who gets notifications, summaries and backups.
+export async function ownerIds() {
+  return (await db.all(sql`SELECT user_id AS id FROM members WHERE role = 'owner' AND status = 'active'`)).map((r) => r.id);
 }
 
 let botUsername = null;

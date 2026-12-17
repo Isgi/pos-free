@@ -5,6 +5,10 @@ import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
 import { resizeImage } from '@/lib/image'
+import { requestWriteAccess } from '@/lib/telegram'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Store } from '@/lib/types'
 
 // Store profile form, used for first-time setup and in Settings.
@@ -13,6 +17,8 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
   const [f, setF] = useState({
     name: store?.name ?? '', address: store?.address ?? '', phone: store?.phone ?? '',
     tzOffset: store?.tzOffset ?? 420, receiptFooter: store?.receiptFooter ?? '',
+    reportHour: store ? store.reportHour : 21, lowStockAt: store?.lowStockAt ?? 5,
+    backupEnabled: store ? !!store.backupEnabled : true,
   })
   const [logo, setLogo] = useState<string | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -21,7 +27,12 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
 
   async function save() {
     setBusy(true)
-    try { onSaved(await api.setupStore({ ...f, ...(logo !== undefined ? { logo } : {}) })) } catch (e) { showError(e) } finally { setBusy(false) }
+    try {
+      const saved = await api.setupStore({ ...f, ...(logo !== undefined ? { logo } : {}) })
+      // Summaries, alerts and backups arrive as bot messages: ask once for permission.
+      if (f.reportHour !== null || f.lowStockAt > 0) await requestWriteAccess()
+      onSaved(saved)
+    } catch (e) { showError(e) } finally { setBusy(false) }
   }
 
   return (
@@ -45,6 +56,23 @@ export function StoreForm({ store, onSaved, submitLabel }: { store: Store | null
           }} />
         </label>
         {shownLogo && <button className="text-xs text-danger" onClick={() => setLogo(null)}>{t('common.remove')}</button>}
+      </div>
+      <h2 className="mt-2 mb-1 text-base font-medium">{t('notify.title')}</h2>
+      <p className="mb-3 text-xs text-muted-foreground">{t('notify.hint')}</p>
+      <div className="mb-4">
+        <Label htmlFor="reportHour" className="mb-2 block text-base font-normal">{t('notify.reportHour')}</Label>
+        <Select value={f.reportHour === null ? 'off' : String(f.reportHour)} onValueChange={(v) => set({ reportHour: v === 'off' ? null : Number(v) })}>
+          <SelectTrigger id="reportHour" className="h-14! w-full rounded-lg border-0 bg-field px-6 text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent position="popper">
+            <SelectItem value="off">{t('notify.off')}</SelectItem>
+            {Array.from({ length: 24 }, (_, h) => <SelectItem key={h} value={String(h)}>{`${String(h).padStart(2, '0')}:00`}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <Field label={t('notify.lowStockAt')} hint={t('notify.lowStockHint')} inputMode="decimal" value={String(f.lowStockAt)} onChange={(e) => set({ lowStockAt: Math.max(0, Number(e.target.value.replace(',', '.')) || 0) })} />
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <Label htmlFor="backup" className="text-base font-normal">{t('notify.backup')}</Label>
+        <Switch id="backup" checked={f.backupEnabled} disabled={f.reportHour === null} onCheckedChange={(v) => set({ backupEnabled: v })} />
       </div>
       <Button size="xl" disabled={busy || !f.name.trim()} onClick={save}>{submitLabel}</Button>
     </>

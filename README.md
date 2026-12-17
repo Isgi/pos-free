@@ -23,6 +23,10 @@ Built for small shops, warungs and cafés. UI in **English and Indonesian**.
 - Cashier screen with cart, discount, cash keypad with change, transfer and QRIS
 - Sales history and daily report (gross/net, best sellers, payment methods, last 7 days)
 - Receipts: Bluetooth (BLE) ESC/POS printer 58/80 mm on Android, or sent to Telegram chat (iPhone)
+- Bot messages for the owner: low-stock alerts, daily sales summary, daily backup file
+- Bot commands `/laporan` (with day buttons) and `/stok` for owner and admin
+- Product photos stored on Telegram's file servers (free), cached on the phone
+- *Add to home screen* app icon
 - One file to change colors and fonts: `src/styles/theme.css`
 
 ## Start here (no coding needed)

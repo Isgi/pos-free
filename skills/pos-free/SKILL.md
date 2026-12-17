@@ -142,6 +142,17 @@ Starting stock is set when adding a product. Later: ☰ → Manage Store → Pro
 *Stock* box (goods in, goods out, stock count; every change is logged). Products that aren't
 counted (made-to-order, services): turn off *Track stock* on the product.
 
+## Bot messages, commands, backup, home screen
+
+- Owners get low-stock alerts, a daily summary and a daily backup file in the bot chat. Settings:
+  ☰ → Manage Store → Store settings → *Messages from the bot*. The owner must press **Start** in the
+  bot chat once. Commands for owner/admin: `/laporan`, `/stok`, `/help`.
+- **Restore** (Cloudflare) from a `pos-backup-<date>.json` the user sends you — only after their OK:
+  `npm run cf:restore -- <file> > restore.sql` then `npx wrangler d1 execute DB --remote --file restore.sql`.
+- Product photos are stored on Telegram's servers automatically when possible (no setup).
+- *Add to home screen* is offered on the cashier screen and in ☰ → Account.
+- Guide: `docs/guide/07-owner-and-staff.md`.
+
 ## Staff
 
 In the app: ☰ → Staff → invite **Cashier** or **Admin** → Send. Links are single-use, 24 h.
@@ -175,7 +186,8 @@ Moving Cloudflare → Telegram: `npx tgcloud push` points the bot's webhook at S
 3. Bring over changes, **keeping** the user's `src/styles/theme.css`, `public/logo.svg`,
    `wrangler.toml` (name and ids), `.tgcloud/`, and any feature changes. Explain conflicts plainly.
 4. `npm install && npm test`, deploy, then apply migrations (`npx tgcloud migrate --safe` or
-   `npm run cf:db`).
+   `npm run cf:db`). Telegram: the webhook follows the deployed handlers automatically; Cloudflare:
+   re-run `npm run cf:telegram -- <url>` when new bot features (e.g. buttons) were added.
 
 ## Problems
 
