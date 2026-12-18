@@ -20,7 +20,7 @@ export const KNOWN_SERVICES = [
 ]
 
 // method: 'printer' = Bluetooth printer (Android), 'chat' = the bot sends the receipt to the Telegram chat.
-export interface PrinterSettings { method: 'printer' | 'chat'; paper: 58 | 80; customService: string; lastDeviceName: string | null }
+export interface PrinterSettings { method: 'printer' | 'chat'; paper: 58 | 80; customService: string; lastDeviceName: string | null; lastDeviceId?: string }
 const DEFAULTS: PrinterSettings = { method: 'printer', paper: 58, customService: '', lastDeviceName: null }
 
 const KEY = 'printer'
@@ -71,20 +71,40 @@ async function findWritable(server: BluetoothRemoteGATTServer, services: string[
   return null
 }
 
-// Must be called from a tap (browser rule). Shows the system device picker.
-export async function connectPrinter(settings: PrinterSettings) {
-  if (!bleAvailable()) throw new Error('BLUETOOTH_UNAVAILABLE')
-  const services = serviceList(settings.customService)
-  const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: services })
+async function open(device: BluetoothDevice, settings: PrinterSettings) {
   const server = await device.gatt!.connect()
-  const characteristic = await findWritable(server, services)
+  const characteristic = await findWritable(server, serviceList(settings.customService))
   if (!characteristic) {
     server.disconnect()
     throw new Error('NO_WRITABLE_CHARACTERISTIC')
   }
   connected = { device, characteristic }
-  savePrinterSettings({ ...settings, lastDeviceName: device.name ?? 'Printer' })
+  savePrinterSettings({ ...settings, lastDeviceName: device.name ?? 'Printer', lastDeviceId: device.id })
   return device.name ?? 'Printer'
+}
+
+// Reconnect to a printer the user already allowed: no picker. Returns false if that is not possible.
+async function reconnect(settings: PrinterSettings) {
+  try {
+    let device = connected?.device
+    if (!device && settings.lastDeviceId) {
+      // getDevices() lists printers the user allowed before (Chrome/Android).
+      device = (await navigator.bluetooth.getDevices?.())?.find((d) => d.id === settings.lastDeviceId)
+    }
+    if (!device) return false
+    await open(device, settings)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Shows the system device picker, so it must be called from a tap (browser rule).
+export async function connectPrinter(settings: PrinterSettings) {
+  if (!bleAvailable()) throw new Error('BLUETOOTH_UNAVAILABLE')
+  const services = serviceList(settings.customService)
+  const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: services })
+  return open(device, settings)
 }
 
 export function connectedPrinterName() {
@@ -94,7 +114,7 @@ export function connectedPrinterName() {
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export async function printLines(lines: ReceiptLine[], settings: PrinterSettings) {
-  if (!connected?.device.gatt?.connected) await connectPrinter(settings)
+  if (!connected?.device.gatt?.connected && !(await reconnect(settings))) await connectPrinter(settings)
   const c = connected!.characteristic
   for (const part of chunk(encodeReceipt(lines))) {
     if (c.properties.writeWithoutResponse) await c.writeValueWithoutResponse(part)

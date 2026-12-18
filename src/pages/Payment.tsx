@@ -63,7 +63,7 @@ export default function Payment() {
           <span className="text-base">{t('payment.totalBill')}</span>
           <span className="text-[22px] font-medium text-primary">{money(total)}</span>
         </div>
-        <TabsList variant="line" className="h-14 w-full rounded-none border-t border-line bg-surface p-0">
+        <TabsList variant="line" className="h-16 w-full rounded-none border-t border-line bg-surface p-0">
           <TabsTrigger value="cash" className="text-[22px] font-medium">{t('payment.cash')}</TabsTrigger>
           <TabsTrigger value="noncash" className="text-[22px] font-medium">{t('payment.nonCash')}</TabsTrigger>
         </TabsList>
