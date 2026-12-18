@@ -2,7 +2,7 @@ import { Bluetooth } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { t } from '@/lib/i18n'
-import { bleAvailable, canRememberPrinter, loadPrinterSettings, printJobFromHash, printLines } from '@/lib/printer'
+import { bleAvailable, canRememberPrinter, loadPrinterSettings, printJobFromHash, printLines, reconnectProblem } from '@/lib/printer'
 
 // Opened in Chrome (outside Telegram) when Telegram's WebView has no Bluetooth.
 // The receipt travels in the URL #hash, which browsers never send to a server.
@@ -12,11 +12,15 @@ export default function PrintPage() {
   const [job] = useState(() => printJobFromHash(location.hash))
   const lines = job?.lines ?? null
   const [status, setStatus] = useState<string | null>(null)
+  const [problem, setProblem] = useState('')
 
   async function print(silent = false) {
     try {
       const settings = { ...loadPrinterSettings(), customService: job!.customService || loadPrinterSettings().customService }
-      if (!(await printLines(lines!, settings, silent))) return
+      if (!(await printLines(lines!, settings, silent))) {
+        setProblem(reconnectProblem)
+        return
+      }
       setStatus(t('receipt.printed'))
       if (silent) history.replaceState(null, '', location.pathname) // a reopened tab must not print the same receipt again
     } catch (e) {
@@ -45,6 +49,7 @@ export default function PrintPage() {
             ? <Button size="xl" onClick={() => print()}><Bluetooth /> {t('print.connectAndPrint')}</Button>
             : <p className="text-danger">{t('print.useChrome')}</p>}
           {bleAvailable() && !canRememberPrinter() && <p className="mt-4 text-center text-xs text-muted-foreground">{t('printer.noRemember')}</p>}
+          {problem && <p className="mt-2 text-center text-xs text-muted-foreground">({problem})</p>}
           {status && <p className="mt-4 text-center">{status}</p>}
           <p className="mt-6 text-center text-xs text-muted-foreground">{t('print.backToTelegram')}</p>
         </>

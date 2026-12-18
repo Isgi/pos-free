@@ -86,18 +86,44 @@ async function open(device: BluetoothDevice, settings: PrinterSettings) {
   return device.name ?? 'Printer'
 }
 
+// Why the last silent reconnect failed (shown on the print page so users can report it).
+export let reconnectProblem = ''
+
+// A remembered device must be seen advertising before Chrome can connect to it.
+async function waitForAdvert(device: BluetoothDevice, ms = 6000) {
+  if (typeof device.watchAdvertisements !== 'function') return
+  const stop = new AbortController()
+  await new Promise<void>((done) => {
+    const timer = setTimeout(done, ms)
+    device.addEventListener('advertisementreceived', () => { clearTimeout(timer); done() }, { once: true })
+    device.watchAdvertisements({ signal: stop.signal }).catch(() => { clearTimeout(timer); done() })
+  })
+  stop.abort()
+}
+
 // Reconnect to a printer the user already allowed: no picker. Returns false if that is not possible.
 async function reconnect(settings: PrinterSettings) {
+  reconnectProblem = ''
   try {
     let device = connected?.device
-    if (!device && settings.lastDeviceId) {
-      // getDevices() lists printers the user allowed before (Chrome/Android).
-      device = (await navigator.bluetooth.getDevices?.())?.find((d) => d.id === settings.lastDeviceId)
+    if (!device) {
+      if (typeof navigator.bluetooth.getDevices !== 'function') { reconnectProblem = 'getDevices unsupported'; return false }
+      // getDevices() lists printers the user allowed before on this site.
+      const list = await navigator.bluetooth.getDevices()
+      device = list.find((d) => d.id === settings.lastDeviceId)
+        ?? list.find((d) => !!settings.lastDeviceName && d.name === settings.lastDeviceName)
+        ?? (list.length === 1 ? list[0] : undefined)
+      if (!device) { reconnectProblem = `no remembered printer (${list.length} allowed)`; return false }
     }
-    if (!device) return false
-    await open(device, settings)
+    try {
+      await open(device, settings)
+    } catch {
+      await waitForAdvert(device)
+      await open(device, settings)
+    }
     return true
-  } catch {
+  } catch (e) {
+    reconnectProblem = e instanceof Error ? `${e.name}: ${e.message}` : String(e)
     return false
   }
 }
