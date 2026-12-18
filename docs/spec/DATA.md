@@ -18,7 +18,7 @@ products are never deleted (`is_active = 0`). Queries use raw `sql` with camelCa
 | `sales` | one per checkout | `client_key` UNIQUE (idempotency), `receipt_number`, `cashier_id`, `subtotal`, `discount`, `tax`, `total`, `paid` (cash given), `change_due`, `status` pending\|completed\|failed |
 | `sale_items` | lines of a sale | `product_name`, `unit_price` (snapshots), `quantity`, `subtotal` |
 | `payments` | how a sale was paid | `method` cash\|transfer\|qris, `amount` (= sale total, not cash given), `reference_number` |
-| `kv_store` | Cloudflare only: key-value (`store:owner`, `rcpt:<YYYYMMDD>`, `daily:summary|backup:<date>`, `bot:commands:v1`) | `key`, `value` (JSON), `expires_at` |
+| `kv_store` | Cloudflare only: key-value (`store:owner`, `rcpt:<YYYYMMDD>`, `daily:summary|backup:<date>`, `bot:commands:v2`, `health:cron:<task>`, `health:backup`) | `key`, `value` (JSON), `expires_at` |
 
 Invariants (keep them true in every change):
 - `products.stock` changes only together with a `stock_movements` row (`changeStock()`, checkout).

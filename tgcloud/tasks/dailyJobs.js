@@ -6,6 +6,7 @@ import { notifyOwners } from '../lib/notify.js';
 import { bt, langOf, lowStockMessage, reportMessage } from '../lib/botText.js';
 import { localDate, localDateTime } from '../lib/time.js';
 import { now } from '../lib/util.js';
+import { BACKUP_KEY } from '../lib/system.js';
 import { db } from 'sdk';
 import { sql } from 'sdk/db';
 
@@ -72,6 +73,7 @@ export default async function () {
           console.warn(`backup to owner ${id} failed: ${e.description ?? e.message}`);
         }
       }
+      if (delivered > 0) await kv.set(BACKUP_KEY, { at: t, bytes: bytes.length, delivered }).catch(() => {});
       if (delivered === 0 && transient) await kv.delete(backupKey);
     } catch (e) {
       await kv.delete(backupKey);

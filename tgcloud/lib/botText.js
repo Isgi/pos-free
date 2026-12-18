@@ -6,7 +6,7 @@ import { formatMoney, formatQty } from './money.js';
 const T = {
   en: {
     hello: 'Hi! Tap "Open" below the message box to open the cashier app.',
-    help: 'Commands:\n/laporan – today\'s sales report\n/stok – products running low\n\nTap "Open" to use the cashier app.',
+    help: 'Store data:\n/toko – menu with buttons\n/laporan – today\'s sales report\n/stok – products running low\n\nApp (owner only):\n/sistem – health check and usage (database, storage, backup)\n\nTap "Open" to use the cashier app.',
     notAllowed: 'Only the owner or an admin of this store can use this command.',
     openApp: 'Open the app',
     prev: '◀ Previous day', next: 'Next day ▶', today: 'Today',
@@ -19,10 +19,23 @@ const T = {
     backupTooLarge: '⚠️ Your store data is too big to send as a backup file through Telegram (limit 50 MB). Export it with the developer tools or ask your assistant for help.',
     method: { cash: 'Cash', transfer: 'Transfer', qris: 'QRIS' },
     cmdReport: 'Today\'s sales report', cmdStock: 'Products running low', cmdHelp: 'Help',
+    cmdStore: 'Store data (buttons)', cmdSystem: 'App health and usage (owner)',
+    storeMenu: '<b>Store data</b>\nChoose:', btnReport: '📊 Today\'s report', btnStock: '📦 Running low',
+    ownerOnly: 'Only the store owner can use this command.',
+    sysHealthBtn: '🩺 Health', sysUsageBtn: '📈 Usage', sysHealth: '🩺 App health', sysUsage: '📈 App usage',
+    sysPlatform: 'Platform', sysDatabase: 'Database', sysStore: 'Store', sysStoreMissing: 'not set up yet',
+    sysBotApi: 'Telegram bot', sysWebhook: 'Bot messages (webhook)', sysWebhookMissing: 'not set; run npm run cf:telegram -- <url>',
+    sysWebhookPending: (n) => `${n} waiting`, sysR2: 'R2 photo storage', sysTgFiles: 'Photos on Telegram', sysNotUsed: 'not used yet',
+    sysJobs: 'Background jobs', sysLastRun: (a) => `last run ${a}`, sysNever: 'never yet', sysPending: 'Unfinished checkouts',
+    sysBackup: 'Daily backup', sysOff: 'off', sysCheckedAt: (d) => `Checked ${d}`,
+    agoMin: (n) => `${n} min ago`, agoHour: (n) => `${n} h ago`, agoDay: (n) => `${n} days ago`,
+    sysSize: 'Size', sysRows: 'Rows', sysRowList: (r) => `${r.products} products, ${r.categories} categories, ${r.sales} sales, ${r.saleItems} sale lines, ${r.movements} stock changes, ${r.members} staff`,
+    sysPhotos: 'Product photos', sysPhotosDb: 'Inside the database', sysFiles: 'files', sysNotConnected: 'not connected',
+    sysLastBackup: 'Last backup', sysCfNote: 'Requests per day and CPU time: Cloudflare dashboard → Workers & Pages → your worker → Metrics.',
   },
   id: {
     hello: 'Halo! Ketuk "Open" / "Buka" di bawah kotak pesan untuk membuka aplikasi kasir.',
-    help: 'Perintah:\n/laporan – laporan penjualan hari ini\n/stok – produk yang stoknya menipis\n\nKetuk "Open" untuk membuka aplikasi kasir.',
+    help: 'Data toko:\n/toko – menu dengan tombol\n/laporan – laporan penjualan hari ini\n/stok – produk yang stoknya menipis\n\nAplikasi (khusus pemilik):\n/sistem – cek kesehatan dan pemakaian (database, penyimpanan, backup)\n\nKetuk "Open" untuk membuka aplikasi kasir.',
     notAllowed: 'Perintah ini hanya untuk pemilik atau admin toko.',
     openApp: 'Buka aplikasi',
     prev: '◀ Hari sebelumnya', next: 'Hari berikutnya ▶', today: 'Hari ini',
@@ -35,13 +48,26 @@ const T = {
     backupTooLarge: '⚠️ Data toko Anda terlalu besar untuk dikirim sebagai file backup lewat Telegram (batas 50 MB). Minta bantuan asisten AI Anda untuk mengekspornya.',
     method: { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS' },
     cmdReport: 'Laporan penjualan hari ini', cmdStock: 'Produk yang stoknya menipis', cmdHelp: 'Bantuan',
+    cmdStore: 'Data toko (tombol)', cmdSystem: 'Kesehatan dan pemakaian aplikasi (pemilik)',
+    storeMenu: '<b>Data toko</b>\nPilih:', btnReport: '📊 Laporan hari ini', btnStock: '📦 Stok menipis',
+    ownerOnly: 'Perintah ini hanya untuk pemilik toko.',
+    sysHealthBtn: '🩺 Kesehatan', sysUsageBtn: '📈 Pemakaian', sysHealth: '🩺 Kesehatan aplikasi', sysUsage: '📈 Pemakaian aplikasi',
+    sysPlatform: 'Platform', sysDatabase: 'Database', sysStore: 'Toko', sysStoreMissing: 'belum diatur',
+    sysBotApi: 'Bot Telegram', sysWebhook: 'Pesan bot (webhook)', sysWebhookMissing: 'belum dipasang; jalankan npm run cf:telegram -- <url>',
+    sysWebhookPending: (n) => `${n} antre`, sysR2: 'Penyimpanan foto R2', sysTgFiles: 'Foto di Telegram', sysNotUsed: 'belum dipakai',
+    sysJobs: 'Tugas latar belakang', sysLastRun: (a) => `terakhir ${a}`, sysNever: 'belum pernah', sysPending: 'Pembayaran menggantung',
+    sysBackup: 'Backup harian', sysOff: 'mati', sysCheckedAt: (d) => `Dicek ${d}`,
+    agoMin: (n) => `${n} menit lalu`, agoHour: (n) => `${n} jam lalu`, agoDay: (n) => `${n} hari lalu`,
+    sysSize: 'Ukuran', sysRows: 'Jumlah data', sysRowList: (r) => `${r.products} produk, ${r.categories} kategori, ${r.sales} penjualan, ${r.saleItems} baris penjualan, ${r.movements} perubahan stok, ${r.members} karyawan`,
+    sysPhotos: 'Foto produk', sysPhotosDb: 'Di dalam database', sysFiles: 'file', sysNotConnected: 'tidak tersambung',
+    sysLastBackup: 'Backup terakhir', sysCfNote: 'Jumlah request per hari dan waktu CPU: dashboard Cloudflare → Workers & Pages → worker Anda → Metrics.',
   },
 };
 
 export const langOf = (code) => (code?.toLowerCase().startsWith('id') || code?.toLowerCase().startsWith('in') ? 'id' : 'en');
 export const bt = (lang) => T[lang] ?? T.en;
 
-const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+export const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 // HTML message for a day report (parse_mode: 'HTML').
 export function reportMessage(report, store, lang, title = bt(lang).report) {

@@ -54,8 +54,19 @@ Every code above has a message `error.<CODE>` in `src/locales/en.json` and `id.j
 | `tasks/reconcilePending.js` | every 10 min (both platforms) | rolls back `pending` sales older than 10 min, 5 per run |
 | `tasks/dailyJobs.js` | every 10 min (Telegram: schedule `daily-jobs`; Cloudflare: after reconcile in the same cron) | from `store.report_hour` local time, once per day, **one job per run**: 1) summary message, 2) backup file, to active owners. Once-per-day via `kv.add('daily:<job>:<date>')` |
 | `tasks/setOwner.js` | manual, Telegram: `npx tgcloud run tasks/setOwner '{ userId: 123 }'` | Cloudflare: SQL in `skills/pos-free/SKILL.md` |
-| `handlers/message.js` | each private message to the bot | `lib/botCommands.js`: `/laporan` (`/report`), `/stok` (`/stock`), `/help`, else a hint to tap *Open*. Registers the command menu once (`kv` `bot:commands:v1`) |
-| `handlers/callback_query.js` | inline button presses | `rep:<YYYY-MM-DD>` under `/laporan` → edits the message to that day |
+| `handlers/message.js` | each private message to the bot | `lib/botCommands.js`: store data `/toko` (`/store`, button menu), `/laporan` (`/report`), `/stok` (`/stock`); app environment (owner, `system.read`) `/sistem` (`/system`, `/cek`, `/health`) and `/pemakaian` (`/usage`) from `lib/system.js`; `/help`, else a hint to tap *Open*. Registers the command menu once (`kv` `bot:commands:v2`) |
+| `handlers/callback_query.js` | inline button presses | `rep:<YYYY-MM-DD>` under `/laporan` → edits the message to that day; `biz:report`/`biz:stock` (/toko) → new message; `sys:health`/`sys:usage` (/sistem, owner) → edits in place |
+
+## /sistem (app health and usage)
+
+`lib/system.js`. Platform facts come from `sdk.platform` (only Cloudflare's adapter exports it;
+read through `import * as sdk` so Telegram Serverless, whose sdk has none, still loads).
+Health: `SELECT` on `store`, `getMe`, `getWebhookInfo` (Cloudflare), R2 `list` (if bound),
+`getFile` on one `tg:` photo, `kv` `health:cron:reconcilePending` (written by the task each run),
+stuck `pending` sales > 15 min, `kv` `health:backup` `{at, bytes, delivered}` (written by
+dailyJobs). Usage: D1 `meta.size_after` (Telegram: `PRAGMA page_count/page_size`, `?` if refused),
+row counts, photos by storage, R2 objects/bytes (≤ 5 list pages). Request/CPU metrics are not
+readable from inside the Worker; the message points to the Cloudflare dashboard.
 
 ## Bot messages, notifications, photos
 

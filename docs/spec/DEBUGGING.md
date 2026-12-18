@@ -5,6 +5,9 @@ Never guess-and-redeploy repeatedly; ask the user for a screenshot of the messag
 
 ## 1. Where to see what happened
 
+First ask the owner to send `/sistem` to the bot and share a screenshot (✅ / ⚠️ / ❌ per part:
+database, bot, webhook, photo storage, background jobs, stuck checkouts, backup).
+
 | Platform | Live logs | Run one endpoint by hand | Database |
 |---|---|---|---|
 | Telegram Serverless | `npx tgcloud run endpoints/<name> '<json5>' --ctx '{ initData: { user: { id: <tg id> } } }'` prints `console.*` | same | via an endpoint or `tgcloud run` of a small task |
@@ -29,7 +32,7 @@ same `CODE` (`fail('CODE'` in `tgcloud/`) to find where it is thrown.
 | `TELEGRAM_UNAVAILABLE` on receipts or invite links | Telegram down / rate limited, or **wrong `BOT_TOKEN`** (Bot API 401, see `wrangler tail` for `Telegram refused: 401`) | wait; if it persists on Cloudflare re-set the secret: `npx wrangler secret put BOT_TOKEN` |
 | No daily summary / backup / low-stock alert | owner never started the bot; `report_hour` off; hour not reached (store local time); already sent today | owner presses Start in the bot chat; check Store settings → *Messages from the bot*; logs: `notify owner … failed`. Cloudflare re-send today: `npx wrangler d1 execute DB --remote --command "DELETE FROM kv_store WHERE key LIKE 'daily:%'"` |
 | `/laporan` says only owner/admin | sender is a cashier or not a member | expected; owner/admin only |
-| Bot commands don't show in the menu | menu registered once on first message | send any message to the bot; Cloudflare: `DELETE FROM kv_store WHERE key = 'bot:commands:v1'` |
+| Bot commands don't show in the menu | menu registered once on first message | send any message to the bot; Cloudflare: `DELETE FROM kv_store WHERE key = 'bot:commands:v2'` |
 | Sales on the wrong day / summary at the wrong hour | store time zone came from a phone with a wrong clock/zone at setup | after the user's OK set minutes east of UTC (WIB 420, WITA 480, WIT 540): Cloudflare `npx wrangler d1 execute DB --remote --command "UPDATE store SET tz_offset = 480 WHERE id = 1"`; Telegram: a one-off task with the same `db.run` |
 | Backup never arrives (large store, Cloudflare Free) | the daily job needs more than the Free plan's 10 ms CPU per cron run, or the file is over 50 MB (the owner gets a message for that) | turn the backup off in Store settings, or use Workers Paid ($5/month, CPU 30 s) |
 | Product photo missing | Telegram file download failed (logs: `photo download failed`) | save the photo again in the product form |

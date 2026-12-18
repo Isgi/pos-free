@@ -24,7 +24,7 @@ Built for small shops, warungs and cafés. UI in **English and Indonesian**.
 - Sales history and daily report (gross/net, best sellers, payment methods, last 7 days)
 - Receipts: Bluetooth (BLE) ESC/POS printer 58/80 mm on Android, or sent to Telegram chat (iPhone)
 - Bot messages for the owner: low-stock alerts, daily sales summary, daily backup file
-- Bot commands `/laporan` (with day buttons) and `/stok` for owner and admin
+- Bot commands: store data `/toko` (buttons), `/laporan` (with day buttons), `/stok` for owner and admin; `/sistem` health check and usage (database, storage, backup) for the owner
 - Product photos stored on Telegram's file servers (free), cached on the phone
 - Stock counting is optional: switch it off for the whole shop, or per product
 - *Add to home screen* app icon

@@ -52,12 +52,22 @@ Change these in the app: ☰ → **Manage Store** → **Store settings** → *Me
 The bot can only message you after you opened its chat and pressed **Start** (or allowed it when
 the app asked).
 
-## Bot commands (owner and admin)
+## Bot commands
 
-Type these in the bot chat:
+Type these in the bot chat, or tap the **Menu** button next to the message box.
+
+**Store data** (owner and admin):
+- `/toko` — a menu with buttons: *Today's report* and *Running low*.
 - `/laporan` — today's sales report, with ◀ ▶ buttons for other days.
 - `/stok` — products running low.
-- `/help` — the list of commands.
+
+**The app itself** (owner only):
+- `/sistem` — health check: is the database, the bot, photo storage, background jobs and the
+  daily backup working? ✅ fine, ⚠️ look at it, ❌ broken. Buttons switch between
+  **🩺 Health** and **📈 Usage** (database size, number of products/sales, where photos are stored,
+  R2 space, last backup size). If something shows ❌, send a screenshot to your AI assistant.
+
+`/help` shows this list.
 
 ## App icon on your phone
 

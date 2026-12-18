@@ -387,3 +387,70 @@ describe('store-wide stock switch', () => {
     expect(calls('sendMessage').at(-1).params.text).toMatch(/Hitung stok sedang dimatikan|Stock counting is switched off/);
   });
 });
+
+describe('/toko and /sistem', () => {
+  beforeEach(() => ownerWithStore());
+  const last = () => calls('sendMessage').at(-1).params;
+  const button = (data, from = 100) => onButton({ id: 'b', from: { id: from, language_code: 'en' }, data, message: { chat: { id: from }, message_id: 9 } });
+
+  it('/sistem shows health with buttons; owner only', async () => {
+    apiBehavior.getWebhookInfo = () => ({ ok: true, result: { url: 'https://x.workers.dev/telegram', pending_update_count: 0 } });
+    await onMessage(msg('/sistem'));
+    const { text, reply_markup } = last();
+    expect(text).toMatch(/✅ Database/);
+    expect(text).toMatch(/✅ Telegram bot: @test_bot/);
+    expect(text).toMatch(/✅ Bot messages \(webhook\)/);
+    expect(text).toMatch(/⚠️ Background jobs: never yet/);
+    expect(text).toMatch(/✅ Unfinished checkouts: 0/);
+    expect(reply_markup.inline_keyboard[0].map((b) => b.callback_data)).toEqual(['sys:health', 'sys:usage']);
+
+    await db.run(sql`INSERT INTO members (user_id, role, status, created_at) VALUES (200, 'admin', 'active', 1)`);
+    await onMessage(msg('/sistem', 200));
+    expect(last().text).toBe('Only the store owner can use this command.');
+    await button('sys:usage', 200);
+    expect(calls('answerCallbackQuery').at(-1).params.show_alert).toBe(true);
+    expect(calls('editMessageText')).toHaveLength(0);
+  });
+
+  it('flags a missing webhook and reports when jobs last ran', async () => {
+    const { default: reconcile } = await import('../tgcloud/tasks/reconcilePending.js');
+    await reconcile();
+    await onMessage(msg('/sistem'));
+    expect(last().text).toMatch(/❌ Bot messages \(webhook\): not set; run npm run cf:telegram -- &lt;url&gt;/);
+    expect(last().text).toMatch(/✅ Background jobs: last run/);
+  });
+
+  it('usage counts rows and photos, including R2', async () => {
+    freshStore({ IMAGES: { list: async () => ({ objects: [{ size: 2048 }, { size: 1024 }], truncated: false }) } });
+    await ownerWithStore();
+    await call(saveProduct, { name: 'Kopi', price: 1000, image: IMG }, OWNER);
+    apiBehavior.sendPhoto = () => ({ ok: false, error_code: 403, description: 'Forbidden' });
+    await call(saveProduct, { name: 'Teh', price: 1000, image: IMG }, OWNER);
+    await button('sys:usage');
+    const text = calls('editMessageText').at(-1).params.text;
+    expect(text).toContain('2 products');
+    expect(text).toMatch(/Inside the database: 1 \(/);
+    expect(text).toContain('Photos on Telegram: 1');
+    expect(text).toMatch(/R2 photo storage: 0 · 2 files, 3.0 KB/);
+  });
+
+  it('records the last backup for /sistem', async () => {
+    freshStore();
+    await ownerWithStore({ reportHour: 0 });
+    await dailyJobs(); // summary
+    await dailyJobs(); // backup
+    await onMessage(msg('/sistem'));
+    expect(last().text).toMatch(/✅ Daily backup: \d{4}-\d{2}-\d{2} \d{2}:\d{2} · [\d.]+ (B|KB)/);
+  });
+
+  it('/toko menu buttons send the report and the stock list', async () => {
+    await onMessage(msg('/toko'));
+    expect(last().reply_markup.inline_keyboard[0].map((b) => b.callback_data)).toEqual(['biz:report', 'biz:stock']);
+    await button('biz:report');
+    expect(last().text).toContain('Sales report');
+    await button('biz:stock');
+    expect(calls('sendMessage')).toHaveLength(3);
+    await onMessage(msg('/toko', 999));
+    expect(last().text).toContain('Only the owner or an admin');
+  });
+});

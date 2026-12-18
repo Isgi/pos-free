@@ -64,7 +64,7 @@ The front-end keeps the same `clientKey` for retries after network/internal erro
 ESC/POS bytes from `src/lib/escpos.ts` (for printers the layout is built with `ascii: true`: accents/emoji are removed before aligning columns); chat = endpoint `sendReceipt` (bot message).
 
 **Bot.** `handlers/message.js` → `lib/botCommands.js`: `/laporan` (report with ◀ ▶ day buttons and an
-*Open the app* button), `/stok`, `/help`. `handlers/callback_query.js` handles the day buttons.
+*Open the app* button), `/stok`, `/toko` (button menu) for store data; `/sistem` (owner: health and usage of the app, `lib/system.js`); `/help`. `handlers/callback_query.js` handles the day buttons.
 Cloudflare: webhook `POST /telegram` (secret header, `message` + `callback_query`), registered by
 `npm run cf:telegram`.
 

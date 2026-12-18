@@ -115,3 +115,27 @@ export const api = new Proxy({}, {
 export const tasks = {
   async enqueue() { throw new Error('tasks.enqueue is not available on Cloudflare; use a Cron Trigger'); },
 };
+
+// Facts only Cloudflare knows (tgcloud/lib/system.js reads them for /sistem; absent on
+// Telegram Serverless). Free plan limits: D1 500 MB per database, R2 10 GB.
+export const platform = {
+  name: 'cloudflare',
+  limits: { dbBytes: 500_000_000, bucketBytes: 10_000_000_000 },
+  hasWebhook: true,
+  async dbBytes() {
+    const res = await getEnv().DB.prepare('SELECT 1').all();
+    return res.meta?.size_after ?? null;
+  },
+  hasBucket: () => !!getEnv().IMAGES,
+  async bucketPing() { await getEnv().IMAGES.list({ limit: 1 }); },
+  // shortcut: counts at most 5 pages (5000 photos); fine for one shop.
+  async bucketUsage() {
+    let objects = 0, bytes = 0, cursor, pages = 0;
+    do {
+      const page = await getEnv().IMAGES.list({ limit: 1000, cursor });
+      for (const o of page.objects) { objects++; bytes += o.size; }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor && ++pages < 5);
+    return { objects, bytes, more: !!cursor };
+  },
+};

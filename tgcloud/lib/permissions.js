@@ -15,6 +15,7 @@ const RULES = {
   'sale.readAll': ['owner', 'admin'],
   'report.read': ['owner', 'admin'],
   'receipt.send': ['owner', 'admin', 'cashier'],
+  'system.read': ['owner'],
 };
 
 export function can(member, action) {
