@@ -5,13 +5,16 @@ import { t } from '@/lib/i18n'
 import { inTelegram } from '@/lib/telegram'
 import { Button } from '@/components/ui/button'
 
+// Telegram full screen: its Close/menu buttons overlay the top, so keep the header below them.
+export const TOP_INSET = 'calc(max(env(safe-area-inset-top), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px))'
+
 // Screen header (design: white, shadow, centered brand-colored title).
 export function Header({ title, onMenu, right }: { title: string; onMenu?: () => void; right?: ReactNode }) {
   const { canBack, back } = useApp()
   // Inside Telegram the native Back button is used; in a browser we show our own.
   const showBack = canBack && !inTelegram
   return (
-    <header className="sticky top-0 z-30 bg-surface shadow-header">
+    <header className="sticky top-0 z-30 bg-surface shadow-header" style={{ paddingTop: TOP_INSET }}>
       <div className="relative flex h-16 items-center justify-center px-4">
         {onMenu ? (
           <button aria-label={t('nav.menu')} onClick={onMenu} className="absolute left-4 rounded-md p-1.5 text-primary">

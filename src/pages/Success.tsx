@@ -1,5 +1,5 @@
 import { CheckCircle2 } from 'lucide-react'
-import { ErrorBox, Loading } from '@/components/Layout'
+import { ErrorBox, Loading, TOP_INSET } from '@/components/Layout'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useApp } from '@/lib/app'
@@ -15,7 +15,7 @@ export default function Success({ saleId }: { saleId: number }) {
   const { data: sale, error, reload } = useLoad(() => api.getSale(saleId), [saleId])
 
   return (
-    <div className="min-h-dvh bg-success-gradient px-6 pt-10 pb-8">
+    <div className="min-h-dvh bg-success-gradient px-6 pt-10 pb-8" style={{ paddingTop: `calc(2.5rem + ${TOP_INSET})` }}>
       <div className="mx-auto flex max-w-[432px] flex-col gap-4">
         <div className="rounded-lg bg-surface p-6 text-center shadow-card">
           <div className="mx-auto flex size-28 items-center justify-center rounded-full bg-primary/10">

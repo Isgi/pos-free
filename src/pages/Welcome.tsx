@@ -1,5 +1,5 @@
 import { Lock } from 'lucide-react'
-import { Page } from '@/components/Layout'
+import { Page, TOP_INSET } from '@/components/Layout'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
 import { telegramUser } from '@/lib/telegram'
@@ -10,6 +10,7 @@ export function StoreSetup() {
   const { me, setMe } = useApp()
   return (
     <Page className="pt-10">
+      <div style={{ height: TOP_INSET }} />
       <div className="mb-6 flex items-center justify-center gap-2">
         <img src="/logo.svg" alt="" className="size-9" />
         <span className="text-2xl font-medium text-primary">POS</span>

@@ -58,12 +58,12 @@ export default function Payment() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header title={t('payment.title')} />
-      <div className="flex items-center justify-between border-t border-line bg-surface px-6 py-4">
-        <span className="text-base">{t('payment.totalBill')}</span>
-        <span className="text-[22px] font-medium text-primary">{money(total)}</span>
-      </div>
-      <Tabs defaultValue="cash" className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-0">
-        <TabsList variant="line" className="h-14 w-full rounded-none bg-surface p-0 shadow-header">
+      <Tabs defaultValue="cash" className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-0 bg-surface/0">
+        <div className="flex items-center justify-between bg-surface px-6 py-4">
+          <span className="text-base">{t('payment.totalBill')}</span>
+          <span className="text-[22px] font-medium text-primary">{money(total)}</span>
+        </div>
+        <TabsList variant="line" className="h-14 w-full rounded-none border-t border-line bg-surface p-0">
           <TabsTrigger value="cash" className="text-[22px] font-medium">{t('payment.cash')}</TabsTrigger>
           <TabsTrigger value="noncash" className="text-[22px] font-medium">{t('payment.nonCash')}</TabsTrigger>
         </TabsList>
