@@ -33,3 +33,7 @@ pos-backup-*.json
 restore.sql
 .env
 .env.*
+
+# Template updates
+.pos-free-backup/
+*.pos-free-new

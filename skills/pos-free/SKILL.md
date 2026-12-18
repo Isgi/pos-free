@@ -48,8 +48,9 @@ User-facing text for every step is in the template's `docs/guide/` — reuse it,
    and location (suggest home). Don't overwrite an existing folder. Then:
    ```
    npx degit Isgi/pos-free my-pos
-   cd my-pos && npm install && npm test
+   cd my-pos && node scripts/update-template.mjs --init && npm install && npm test
    ```
+   `--init` writes `.pos-free-version` (the template version), which later updates need.
    If `degit` fails: `git clone https://github.com/Isgi/pos-free my-pos`, then (after asking)
    delete its `.git` folder.
 3. **Create the bot** in @BotFather (`docs/guide/02-create-bot.md`). Ask for the bot's
@@ -194,13 +195,30 @@ Moving Cloudflare → Telegram: `npx tgcloud push` points the bot's webhook at S
 
 ## Update the template
 
-1. Make sure the user's folder is committed or backed up (ask; create a git commit if it's a repo).
-2. `npx degit Isgi/pos-free /tmp/pos-new` and compare with the user's folder.
-3. Bring over changes, **keeping** the user's `src/styles/theme.css`, `public/logo.svg`,
-   `wrangler.toml` (name and ids), `.tgcloud/`, and any feature changes. Explain conflicts plainly.
-4. `npm install && npm test`, deploy, then apply migrations (`npx tgcloud migrate --safe` or
-   `npm run cf:db`). Telegram: the webhook follows the deployed handlers automatically; Cloudflare:
-   re-run `npm run cf:telegram -- <url>` when new bot features (e.g. buttons) were added.
+Updates keep the user's own edits (theme, logo, features they asked for). Never copy the new
+template over their folder. Use `scripts/update-template.mjs`; it does a 3-way merge per file
+(old template version, new template version, the user's file).
+
+1. Ask the user to back up: if the folder is a git repo, `git add -A && git commit` first.
+   Tell them in plain words that the update will not touch their data (the database is online).
+2. Preview: `node scripts/update-template.mjs`. It changes nothing. Explain the report in plain
+   words: *updated* (they never edited it), *merged* (both changed, no clash), *conflicts* (same
+   lines changed), *kept* (they deleted or edited something the template removed).
+   Also read `CHANGELOG.md` and tell them what is new and whether setup steps are needed.
+3. If it says there is no `.pos-free-version` (folder made before this feature): find the template
+   commit that matches their install date (`git clone https://github.com/Isgi/pos-free /tmp/t &&
+   git -C /tmp/t log --before=<install date> -1 --format=%H`; ask them roughly when they started)
+   and pass `--base <sha>`. A wrong older base only creates extra conflicts, never data loss.
+4. With their OK: `node scripts/update-template.mjs --apply`. Originals are copied to
+   `.pos-free-backup/<time>/` (restore a file from there if something goes wrong).
+5. Conflicts: open each file with `<<<<<<<` markers, keep the user's change **and** the template's
+   change, explain the choice plainly, and ask when unsure. For `*.pos-free-new` files (images),
+   keep theirs unless they want the new one. Then delete the `.pos-free-new` files and run
+   `node scripts/update-template.mjs --init <new sha printed by the script>`.
+6. Follow the "Next steps" the script prints: `npm install`, `npm test`, database migration
+   (`npm run cf:db` or `npx tgcloud migrate --safe`), `npm run cf:telegram -- <url>` when bot
+   features changed, then deploy. If tests fail after merging, fix the merge before deploying.
+7. Show a short summary: what changed for them, what was kept.
 
 ## Problems
 

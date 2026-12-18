@@ -25,3 +25,6 @@ matching PNG in `design/screens/`, row in `docs/spec/FRONTEND.md`.
 
 **User-visible behaviour** — update `docs/guide/` (plain language) and, if the setup flow changes,
 `skills/pos-free/SKILL.md`.
+
+**Anything an existing user must act on** (migration, new secret, webhook re-run) — add a line to
+`CHANGELOG.md` starting with **Action:**; `scripts/update-template.mjs` users read it when updating.

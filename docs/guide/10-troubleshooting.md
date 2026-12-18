@@ -25,7 +25,9 @@ Moving between platforms does not move the data.
 ## Getting updates of this template
 
 Ask your AI assistant: *"Update my POS from github.com/Isgi/pos-free"*. It compares the
-new version with yours, keeps your theme and settings, runs the tests, and deploys.
+new version with yours file by file, keeps your own changes (theme, logo, features), shows you
+what changed, runs the tests, and deploys. Copies of the files it touches are kept in
+`.pos-free-backup/`. Your shop data is online and is not touched by a code update.
 
 ## Optional: keep a backup of your code on GitHub
 
