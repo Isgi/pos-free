@@ -225,5 +225,6 @@
   "store.stockEnabled": "Hitung stok",
   "store.stockOnHint": "Produk dengan \"Hitung stok\" menyala menampilkan sisa dan menjadi \"Habis\" saat 0.",
   "store.stockOffHint": "Mati: semua produk selalu bisa dijual. Tidak ada tulisan \"Habis\" dan penjualan tidak mengubah stok. Angka stok Anda tetap tersimpan.",
-  "error.STOCK_OFF": "Hitung stok sedang dimatikan. Nyalakan dulu di Pengaturan toko."
+  "error.STOCK_OFF": "Hitung stok sedang dimatikan. Nyalakan dulu di Pengaturan toko.",
+  "printer.noRemember": "Browser ini tidak bisa mengingat printer, jadi selalu bertanya. Di Chrome buka chrome://flags, aktifkan \"Web Bluetooth new permissions backend\", lalu mulai ulang Chrome."
 }

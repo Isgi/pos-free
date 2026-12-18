@@ -21,7 +21,7 @@ The *Print receipt* button is then hidden and receipts go to your chat.
 3. Tap **Connect printer**, choose your printer from the list.
 4. Tap **Print a test page**.
 
-The app remembers the printer. Next time it reconnects by itself when you print (the printer must be on). If the browser does not allow that, you are asked to pick the printer again.
+The app remembers the printer. Next time it reconnects by itself when you print (the printer must be on). If the browser does not allow that, you are asked to pick the printer again. The app then shows a hint: in Chrome open `chrome://flags`, turn on **Web Bluetooth new permissions backend**, restart Chrome, and pick the printer once more.
 
 ## Printer not found or prints nothing
 

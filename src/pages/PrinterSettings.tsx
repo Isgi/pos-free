@@ -5,7 +5,7 @@ import { Card, Header, Page, SectionTitle } from '@/components/Layout'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/lib/app'
 import { t } from '@/lib/i18n'
-import { choosePrintPath, devicePrintPath, connectPrinter, connectedPrinterName, loadPrinterSettings, printLines, printPageUrl, savePrinterSettings, type PrinterSettings as Settings } from '@/lib/printer'
+import { canRememberPrinter, choosePrintPath, devicePrintPath, connectPrinter, connectedPrinterName, loadPrinterSettings, printLines, printPageUrl, savePrinterSettings, type PrinterSettings as Settings } from '@/lib/printer'
 import { openLink } from '@/lib/telegram'
 import { PAPER_COLUMNS } from '../../tgcloud/lib/receipt.js'
 import type { ReceiptLine } from '@/lib/escpos'
@@ -64,6 +64,7 @@ export default function PrinterSettings() {
           <>
             <SectionTitle>{t('printer.device')}</SectionTitle>
             <p className="mb-3 text-sm">{name ?? s.lastDeviceName ?? t('printer.none')}</p>
+            {!canRememberPrinter() && <p className="mb-3 text-xs text-muted-foreground">{t('printer.noRemember')}</p>}
             <div className="flex flex-col gap-3">
               <Button size="xl" variant="brandOutline" onClick={() => handle(async () => setName(await connectPrinter(s)))}><Bluetooth /> {t('printer.connect')}</Button>
               <Button size="xl" onClick={() => handle(async () => { await printLines(lines, s); setName(connectedPrinterName()); toast(t('receipt.printed')) })}><Printer /> {t('printer.test')}</Button>

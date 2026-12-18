@@ -35,6 +35,9 @@ export function savePrinterSettings(s: PrinterSettings) {
   localStorage.setItem(KEY, JSON.stringify(s))
 }
 
+// Can this browser list printers the user allowed before? Without it the picker shows every time.
+export const canRememberPrinter = () => bleAvailable() && typeof navigator.bluetooth.getDevices === 'function'
+
 export const bleAvailable = () => typeof navigator !== 'undefined' && !!navigator.bluetooth
 
 export type PrintPath = 'ble' | 'chrome' | 'chat'
@@ -113,14 +116,19 @@ export function connectedPrinterName() {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export async function printLines(lines: ReceiptLine[], settings: PrinterSettings) {
-  if (!connected?.device.gatt?.connected && !(await reconnect(settings))) await connectPrinter(settings)
+// silent = no picker (used without a tap): returns false if the remembered printer can't be reached.
+export async function printLines(lines: ReceiptLine[], settings: PrinterSettings, silent = false) {
+  if (!connected?.device.gatt?.connected && !(await reconnect(settings))) {
+    if (silent) return false
+    await connectPrinter(settings)
+  }
   const c = connected!.characteristic
   for (const part of chunk(encodeReceipt(lines))) {
     if (c.properties.writeWithoutResponse) await c.writeValueWithoutResponse(part)
     else await c.writeValueWithResponse(part)
     await pause(20) // let slow printers keep up
   }
+  return true
 }
 
 // The /print page receives the lines in the URL hash (never sent to any server).

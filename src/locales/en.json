@@ -225,5 +225,6 @@
   "store.stockEnabled": "Count stock",
   "store.stockOnHint": "Products with \"Track stock\" on show how many are left and become \"Sold out\" at 0.",
   "store.stockOffHint": "Off: every product can always be sold. Nothing shows \"Sold out\" and sales don't change stock. Your stock numbers stay saved.",
-  "error.STOCK_OFF": "Stock counting is switched off. Turn it on in Store settings first."
+  "error.STOCK_OFF": "Stock counting is switched off. Turn it on in Store settings first.",
+  "printer.noRemember": "This browser cannot remember the printer, so it asks every time. In Chrome open chrome://flags, turn on \"Web Bluetooth new permissions backend\", then restart Chrome."
 }
