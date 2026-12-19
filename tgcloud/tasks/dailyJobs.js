@@ -6,7 +6,7 @@ import { notifyOwners } from '../lib/notify.js';
 import { bt, langOf, lowStockMessage, reportMessage } from '../lib/botText.js';
 import { localDate, localDateTime } from '../lib/time.js';
 import { now } from '../lib/util.js';
-import { BACKUP_KEY } from '../lib/system.js';
+import { BACKUP_KEY, limitWarnings } from '../lib/system.js';
 import { db } from 'sdk';
 import { sql } from 'sdk/db';
 
@@ -34,9 +34,13 @@ export default async function () {
     try {
       const report = await buildDailyReport(reportDate, tz);
       const low = store.stockEnabled && store.lowStockAt > 0 ? await lowStockProducts(store.lowStockAt, 15) : [];
+      // Cloudflare with the analytics secrets: warn at 80% of a free-plan limit (one subrequest).
+      const limits = await limitWarnings();
       const { retry } = await notifyOwners((lang) => {
         const parts = [reportMessage(report, store, lang, bt(lang).summary)];
         if (low.length) parts.push(lowStockMessage(low, lang, bt(lang).lowAlert));
+        const warn = limits(lang);
+        if (warn) parts.push(warn);
         return parts.join('\n\n');
       });
       if (retry) await kv.delete(summaryKey);

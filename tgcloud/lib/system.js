@@ -57,6 +57,41 @@ export function systemKeyboard(lang) {
 
 const platformName = () => (platform?.name === 'cloudflare' ? 'Cloudflare Workers + D1' : 'Telegram Serverless');
 
+// Free-plan meters: [label, used, limit, format]. Only Cloudflare, only with the analytics secrets.
+function meters(u, t) {
+  const L = platform.limits;
+  // No Intl: not guaranteed in every runtime (same reason as formatMoney).
+  const n = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, t.thousands);
+  return [
+    [t.limRequests, u.requests, L.requestsPerDay, n],
+    [t.limCpu, u.cpuP99Ms, L.cpuMsPerRequest, (v) => `${v.toFixed(1)} ms`],
+    [t.limRowsRead, u.rowsRead, L.d1RowsReadPerDay, n],
+    [t.limRowsWritten, u.rowsWritten, L.d1RowsWrittenPerDay, n],
+    [t.limR2A, u.r2ClassA, L.r2ClassAPerMonth, n],
+    [t.limR2B, u.r2ClassB, L.r2ClassBPerMonth, n],
+  ].filter(([, used]) => used !== null && used !== undefined);
+}
+const markFor = (ratio) => (ratio >= 1 ? BAD : ratio >= 0.8 ? WARN : OK);
+
+// The usage numbers, or null when this platform/setup can't provide them.
+async function accountUsage() {
+  if (!platform?.usage) return null;
+  return platform.usage().catch((e) => ({ error: e.message }));
+}
+
+// For the daily summary: (lang) => warning text when a free-plan meter is at 80% or more, else ''.
+// Fetches the usage once.
+export async function limitWarnings() {
+  const u = await accountUsage();
+  return (lang) => {
+    if (!u || u.error) return '';
+    const t = bt(lang);
+    const high = meters(u, t).filter(([, used, limit]) => used / limit >= 0.8);
+    if (!high.length) return '';
+    return [`<b>${t.limAlert}</b>`, ...high.map(([label, used, limit, f]) => `${markFor(used / limit)} ${label}: ${f(used)} / ${f(limit)}`), t.limAlertHint].join('\n');
+  };
+}
+
 export async function healthReport(lang) {
   const t = bt(lang);
   const time = now();
@@ -108,6 +143,13 @@ export async function healthReport(lang) {
     else row(time - last.at < 26 * 3600 ? OK : WARN, t.sysBackup, `${localDateTime(last.at, store.tzOffset ?? 420)} · ${formatBytes(last.bytes)}`);
   }
 
+  const u = await accountUsage();
+  if (u?.error) row(WARN, t.limTitle, u.error);
+  else if (u) {
+    const worst = meters(u, t).sort((a, b) => b[1] / b[2] - a[1] / a[2])[0];
+    if (worst) row(markFor(worst[1] / worst[2]), t.limTitle, `${worst[0]} ${Math.round(worst[1] / worst[2] * 100)}%`);
+  } else if (platform?.usage) row(OFF, t.limTitle, t.limNoToken);
+
   lines.push('', t.sysCheckedAt(localDateTime(time, store?.tzOffset ?? 420)));
   return { text: lines.join('\n'), parse_mode: 'HTML', reply_markup: systemKeyboard(lang) };
 }
@@ -129,7 +171,7 @@ export async function usageReport(lang) {
   const lines = [`<b>${t.sysUsage}</b>`, `${t.sysPlatform}: ${platformName()}`, ''];
 
   const bytes = await databaseBytes();
-  lines.push(`<b>${t.sysDatabase}</b>`, `• ${t.sysSize}: ${formatBytes(bytes)}${pct(bytes, platform?.limits?.dbBytes)}`);
+  lines.push(`<b>${t.sysDatabase}</b>`, `• ${t.sysSize}: ${formatBytes(bytes)}${pct(bytes, platform?.limits?.d1BytesPerDatabase)}`);
   const rows = await db.get(sql`SELECT
       (SELECT COUNT(*) FROM products) AS products,
       (SELECT COUNT(*) FROM categories) AS categories,
@@ -150,7 +192,7 @@ export async function usageReport(lang) {
     `• ${t.sysTgFiles}: ${photos?.onTelegram ?? 0}`);
   if (platform?.hasBucket?.()) {
     const r2 = await platform.bucketUsage().catch(() => null);
-    lines.push(`• ${t.sysR2}: ${photos?.onR2 ?? 0} · ${r2 ? `${r2.objects}${r2.more ? '+' : ''} ${t.sysFiles}, ${formatBytes(r2.bytes)}${pct(r2.bytes, platform.limits.bucketBytes)}` : '?'}`);
+    lines.push(`• ${t.sysR2}: ${photos?.onR2 ?? 0} · ${r2 ? `${r2.objects}${r2.more ? '+' : ''} ${t.sysFiles}, ${formatBytes(r2.bytes)}${pct(r2.bytes, platform.limits.r2Bytes)}` : '?'}`);
   } else if (platform) lines.push(`• ${t.sysR2}: ${t.sysNotConnected}`);
   lines.push('');
 
@@ -160,6 +202,15 @@ export async function usageReport(lang) {
   if (last) lines.push(`• ${t.sysLastBackup}: ${localDateTime(last.at, store?.tzOffset ?? 420)} · ${formatBytes(last.bytes)}${pct(last.bytes, 50_000_000)}`);
   else lines.push(`• ${t.sysLastBackup}: ${t.sysNever}`);
 
-  if (platform?.name === 'cloudflare') lines.push('', t.sysCfNote);
+  if (platform?.usage) {
+    const u = await accountUsage();
+    lines.push('', `<b>${t.limTitle}</b> ${t.limScope}`);
+    if (!u) lines.push(t.limNoToken);
+    else if (u.error && !meters(u, t).length) lines.push(`${WARN} ${esc(u.error)}`);
+    else {
+      for (const [label, used, limit, f] of meters(u, t)) lines.push(`${markFor(used / limit)} ${label}: ${f(used)} / ${f(limit)}`);
+      if (u.errors) lines.push(`• ${t.limErrors}: ${u.errors}`);
+    }
+  }
   return { text: lines.join('\n'), parse_mode: 'HTML', reply_markup: systemKeyboard(lang) };
 }

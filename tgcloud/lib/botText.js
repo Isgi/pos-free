@@ -31,7 +31,12 @@ const T = {
     agoMin: (n) => `${n} min ago`, agoHour: (n) => `${n} h ago`, agoDay: (n) => `${n} days ago`,
     sysSize: 'Size', sysRows: 'Rows', sysRowList: (r) => `${r.products} products, ${r.categories} categories, ${r.sales} sales, ${r.saleItems} sale lines, ${r.movements} stock changes, ${r.members} staff`,
     sysPhotos: 'Product photos', sysPhotosDb: 'Inside the database', sysFiles: 'files', sysNotConnected: 'not connected',
-    sysLastBackup: 'Last backup', sysCfNote: 'Requests per day and CPU time: Cloudflare dashboard → Workers & Pages → your worker → Metrics.',
+    sysLastBackup: 'Last backup',
+    thousands: ',', limTitle: 'Free plan limits', limScope: '(whole Cloudflare account; per day from 00:00 UTC, R2 per month)',
+    limNoToken: 'not connected. Ask your AI assistant to "connect Cloudflare usage" (needs a read-only token).',
+    limRequests: 'Requests today', limCpu: 'CPU per request (slowest 1%)', limRowsRead: 'Database rows read today', limRowsWritten: 'Database rows written today',
+    limR2A: 'R2 uploads/lists this month', limR2B: 'R2 reads this month', limErrors: 'Failed requests today',
+    limAlert: '⚠️ Close to the Cloudflare free limit', limAlertHint: 'At 100% the app stops working until the limit resets. Send /sistem to see details, or ask your AI assistant.',
   },
   id: {
     hello: 'Halo! Ketuk "Open" / "Buka" di bawah kotak pesan untuk membuka aplikasi kasir.',
@@ -60,7 +65,12 @@ const T = {
     agoMin: (n) => `${n} menit lalu`, agoHour: (n) => `${n} jam lalu`, agoDay: (n) => `${n} hari lalu`,
     sysSize: 'Ukuran', sysRows: 'Jumlah data', sysRowList: (r) => `${r.products} produk, ${r.categories} kategori, ${r.sales} penjualan, ${r.saleItems} baris penjualan, ${r.movements} perubahan stok, ${r.members} karyawan`,
     sysPhotos: 'Foto produk', sysPhotosDb: 'Di dalam database', sysFiles: 'file', sysNotConnected: 'tidak tersambung',
-    sysLastBackup: 'Backup terakhir', sysCfNote: 'Jumlah request per hari dan waktu CPU: dashboard Cloudflare → Workers & Pages → worker Anda → Metrics.',
+    sysLastBackup: 'Backup terakhir',
+    thousands: '.', limTitle: 'Batas paket gratis', limScope: '(seluruh akun Cloudflare; per hari mulai 00:00 UTC = 07:00 WIB, R2 per bulan)',
+    limNoToken: 'belum tersambung. Minta asisten AI Anda "sambungkan pemakaian Cloudflare" (perlu token baca-saja).',
+    limRequests: 'Request hari ini', limCpu: 'CPU per request (1% terlambat)', limRowsRead: 'Baris database dibaca hari ini', limRowsWritten: 'Baris database ditulis hari ini',
+    limR2A: 'Upload/daftar R2 bulan ini', limR2B: 'Baca R2 bulan ini', limErrors: 'Request gagal hari ini',
+    limAlert: '⚠️ Mendekati batas gratis Cloudflare', limAlertHint: 'Di 100% aplikasi berhenti bekerja sampai batasnya direset. Kirim /sistem untuk detail, atau tanya asisten AI Anda.',
   },
 };
 

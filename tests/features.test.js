@@ -454,3 +454,64 @@ describe('/toko and /sistem', () => {
     expect(last().text).toContain('Only the owner or an admin');
   });
 });
+
+describe('Cloudflare free-plan limits in /sistem', () => {
+  const usage = (requests) => ({ data: { viewer: { accounts: [{
+    workers: [{ sum: { requests, errors: 3 }, quantiles: { cpuTimeP50: 1200, cpuTimeP99: 4500 } }],
+    d1: [{ sum: { rowsRead: 120000, rowsWritten: 2000 } }],
+    r2: [{ sum: { requests: 40 }, dimensions: { actionType: 'PutObject' } }, { sum: { requests: 900 }, dimensions: { actionType: 'GetObject' } }, { sum: { requests: 5 }, dimensions: { actionType: 'DeleteObject' } }],
+  }] } }, errors: null });
+  const lastText = () => calls('sendMessage').at(-1).params.text;
+
+  it('says how to connect when the secrets are missing', async () => {
+    await ownerWithStore();
+    await onMessage(msg('/pemakaian'));
+    expect(lastText()).toContain('Free plan limits');
+    expect(lastText()).toContain('not connected');
+    expect(calls('graphql')).toHaveLength(0);
+  });
+
+  it('shows each meter against the free limit, with one API call', async () => {
+    freshStore({ CF_ACCOUNT_ID: 'acc1', CF_API_TOKEN: 'tok' });
+    await ownerWithStore();
+    apiBehavior.graphql = () => usage(85_000);
+    await onMessage(msg('/pemakaian'));
+    const text = lastText();
+    expect(text).toContain('⚠️ Requests today: 85,000 / 100,000');
+    expect(text).toContain('✅ CPU per request (slowest 1%): 4.5 ms / 10.0 ms');
+    expect(text).toContain('✅ Database rows read today: 120,000 / 5,000,000');
+    expect(text).toContain('✅ R2 uploads/lists this month: 40 / 1,000,000');
+    expect(text).toContain('✅ R2 reads this month: 900 / 10,000,000');
+    expect(text).toContain('Failed requests today: 3');
+    const q = calls('graphql');
+    expect(q).toHaveLength(1);
+    expect(q[0].headers.Authorization).toBe('Bearer tok');
+    expect(q[0].params.variables.account).toBe('acc1');
+
+    await onMessage(msg('/sistem'));
+    expect(lastText()).toMatch(/⚠️ Free plan limits: Requests today 85%/);
+  });
+
+  it('shows the API error instead of numbers', async () => {
+    freshStore({ CF_ACCOUNT_ID: 'acc1', CF_API_TOKEN: 'bad' });
+    await ownerWithStore();
+    apiBehavior.graphql = () => ({ data: null, errors: [{ message: 'not authorized for that account' }] });
+    await onMessage(msg('/pemakaian'));
+    expect(lastText()).toContain('not authorized for that account');
+  });
+
+  it('the daily summary warns at 80% and stays quiet below', async () => {
+    freshStore({ CF_ACCOUNT_ID: 'acc1', CF_API_TOKEN: 'tok' });
+    await ownerWithStore({ reportHour: 0 });
+    apiBehavior.graphql = () => usage(99_000);
+    await dailyJobs();
+    expect(lastText()).toContain('Mendekati batas gratis Cloudflare'); // owner's Telegram language is id
+    expect(lastText()).toContain('Request hari ini: 99.000 / 100.000');
+
+    freshStore({ CF_ACCOUNT_ID: 'acc1', CF_API_TOKEN: 'tok' });
+    await ownerWithStore({ reportHour: 0 });
+    apiBehavior.graphql = () => usage(10);
+    await dailyJobs();
+    expect(lastText()).not.toContain('batas gratis');
+  });
+});

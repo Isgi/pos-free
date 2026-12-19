@@ -33,6 +33,10 @@ function defaultResult(method, params) {
 vi.stubGlobal('fetch', async (url, init = {}) => {
   const file = /^https:\/\/api\.telegram\.org\/file\/bot[^/]+\/photos\/(.+)$/.exec(String(url));
   if (file) return tgFiles.has(file[1]) ? new Response(tgFiles.get(file[1]).bytes) : new Response('nope', { status: 404 });
+  if (String(url) === 'https://api.cloudflare.com/client/v4/graphql') {
+    apiCalls.push({ method: 'graphql', params: JSON.parse(init.body), headers: init.headers });
+    return new Response(JSON.stringify(apiBehavior.graphql?.() ?? { data: null, errors: [{ message: 'no stub' }] }));
+  }
   const m = /^https:\/\/api\.telegram\.org\/bot[^/]+\/(\w+)$/.exec(String(url));
   if (!m) throw new Error(`unexpected fetch ${url}`);
   const method = m[1];

@@ -54,7 +54,23 @@ Ask your assistant: *"Turn on R2 for photos"*.
 
 ## Free limits
 
-100,000 requests per day (plenty for a shop), 500 MB database, up to 40 different products per
-sale, and 5 scheduled jobs per Cloudflare account (this app uses 1).
+Per Cloudflare account: 100,000 requests per day, 5 million database rows read and 100,000 rows
+written per day (reset 07:00 WIB), 500 MB per database, 10 ms CPU per request; R2: 10 GB, 1 million
+uploads and 10 million reads per month. Plenty for a shop. Up to 40 different products per sale.
+When a daily limit is reached the app stops until it resets.
+
+## See how much of the free limit you use (recommended)
+
+Send `/sistem` to your bot and tap **📈 Usage**. To get the numbers, Cloudflare needs a
+**read-only token**:
+
+1. In the Cloudflare dashboard: **Manage account → Account API tokens → Create Token →
+   Custom token**.
+2. Name it `pos-free usage`. Permission: **Account · Account Analytics · Read**. Nothing else.
+3. **Create Token** and copy it.
+4. In your terminal (in the app folder): `npx wrangler secret put CF_API_TOKEN`, paste, Enter.
+
+Your assistant sets the account ID for you. The token can only read statistics; it cannot change
+anything. After that, the daily summary also warns you when you reach 80% of a limit.
 
 Next: [Open the app and become the owner](06-open-app.md)

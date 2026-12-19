@@ -65,8 +65,13 @@ Health: `SELECT` on `store`, `getMe`, `getWebhookInfo` (Cloudflare), R2 `list` (
 `getFile` on one `tg:` photo, `kv` `health:cron:reconcilePending` (written by the task each run),
 stuck `pending` sales > 15 min, `kv` `health:backup` `{at, bytes, delivered}` (written by
 dailyJobs). Usage: D1 `meta.size_after` (Telegram: `PRAGMA page_count/page_size`, `?` if refused),
-row counts, photos by storage, R2 objects/bytes (≤ 5 list pages). Request/CPU metrics are not
-readable from inside the Worker; the message points to the Cloudflare dashboard.
+row counts, photos by storage, R2 objects/bytes (≤ 5 list pages).
+Free-plan meters (Cloudflare only, `cloudflare/analytics.js`): with secrets `CF_ACCOUNT_ID` +
+`CF_API_TOKEN` (Account Analytics: Read) one GraphQL Analytics call returns account-wide
+`workersInvocationsAdaptive` (requests, errors, cpuTime p99 in µs), `d1AnalyticsAdaptiveGroups`
+(rowsRead/rowsWritten today UTC) and `r2OperationsAdaptiveGroups` (this month, split into Class
+A/B as in r2/pricing). ⚠️ at 80%, ❌ at 100%. `dailyJobs` appends a warning to the summary at 80%.
+Limits live in `FREE_LIMITS`; update them when Cloudflare changes its plans.
 
 ## Bot messages, notifications, photos
 

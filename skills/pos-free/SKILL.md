@@ -115,6 +115,20 @@ B7. **Only after step 6 below** (the owner has opened the app once): you run
     registers the bot webhook and the **Open** menu button, and prints the bot username. Doing it last
     means a stranger who finds the bot first can't become the owner. If it fails with 500
     `NOT_CONFIGURED`, B6 wasn't done.
+B8. **Usage meters (recommended).** Lets `/sistem` and the daily summary show the free-plan limits
+    (requests, CPU, D1 rows, R2 operations) and warn at 80%. Without it the app works, the meters
+    say "not connected".
+    - You: `npx wrangler whoami` → copy the Account ID, then
+      `printf '%s' '<account id>' | npx wrangler secret put CF_ACCOUNT_ID` (not secret).
+    - The user creates a token: dash.cloudflare.com → **Manage account → Account API tokens →
+      Create Token → Custom token → Get started**. Name `pos-free usage`. Permissions: **Account ·
+      Account Analytics · Read** (nothing else). Account resources: their account. **Create Token**,
+      copy it.
+    - **The user** runs in their terminal `npx wrangler secret put CF_API_TOKEN` and pastes it.
+      Never ask for the token in chat. It can only read statistics.
+    - Check: owner sends `/pemakaian` (or `/sistem` → 📈) to the bot. An error like
+      "not authorized" means the permission or the account is wrong; make a new token.
+    The user can also ask for this later ("connect Cloudflare usage").
 
 ### Both platforms
 
@@ -248,4 +262,4 @@ before large edits.
 - Payments (cash/transfer/QRIS) are **recorded**, not processed: the app doesn't move money.
 - One store per bot. For a second store, create a second bot and folder.
 - At most 40 different products per sale. No offline mode.
-- Cloudflare Free: 100,000 requests/day, 500 MB database, 5 cron jobs per account (app uses 1).
+- Cloudflare Free (per account): 100,000 requests/day, 5M D1 rows read and 100k written/day (reset 00:00 UTC), 500 MB per database, 10 ms CPU per request, 5 cron jobs (app uses 1); R2 10 GB, 1M Class A and 10M Class B operations/month. `/sistem` → 📈 shows them live once step B8 is done.

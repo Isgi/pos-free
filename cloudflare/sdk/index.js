@@ -2,6 +2,7 @@
 // uses (db, kv, cache, api, EndpointError, BotApiError), so tgcloud/ runs unchanged.
 import { db, sql } from './db.js';
 import { getEnv } from './env.js';
+import { FREE_LIMITS, fetchUsage } from '../analytics.js';
 
 export { db };
 
@@ -117,10 +118,12 @@ export const tasks = {
 };
 
 // Facts only Cloudflare knows (tgcloud/lib/system.js reads them for /sistem; absent on
-// Telegram Serverless). Free plan limits: D1 500 MB per database, R2 10 GB.
+// Telegram Serverless). Limits are the Workers Free plan's (cloudflare/analytics.js).
 export const platform = {
   name: 'cloudflare',
-  limits: { dbBytes: 500_000_000, bucketBytes: 10_000_000_000 },
+  limits: FREE_LIMITS,
+  // Account usage today (GraphQL Analytics API); null without CF_ACCOUNT_ID/CF_API_TOKEN.
+  usage: () => fetchUsage(getEnv()),
   hasWebhook: true,
   async dbBytes() {
     const res = await getEnv().DB.prepare('SELECT 1').all();

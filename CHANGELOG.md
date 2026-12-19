@@ -9,4 +9,6 @@ Newest first. Lines starting with **Action:** mean the owner has something to do
 - Bluetooth printer reconnects by itself after the first pairing.
 - Receipts for printers use plain ASCII.
 - Bot: `/toko` (store data menu with buttons) and `/sistem` (owner: app health and usage: database, bot, webhook, photo storage, R2, jobs, backup). The command menu refreshes on the next message.
+- `/sistem` shows Cloudflare free-plan meters (requests, CPU, D1 rows, R2 operations) and the daily summary warns at 80%.
+  **Action (Cloudflare, optional):** add secrets `CF_ACCOUNT_ID` and `CF_API_TOKEN` (see `docs/guide/05-deploy-cloudflare.md`).
 - Update helper `scripts/update-template.mjs` (keeps your own edits).
