@@ -515,3 +515,82 @@ describe('Cloudflare free-plan limits in /sistem', () => {
     expect(lastText()).not.toContain('batas gratis');
   });
 });
+
+describe('Bluetooth printer (fake Web Bluetooth)', () => {
+  const lines = [{ text: 'TOKO MAJU', align: 'center' }, { text: 'x'.repeat(300) }];
+  function fakePrinter({ maxWrite = 512, needsAdvert = false } = {}) {
+    const writes = [];
+    let busy = false, overlapped = false, advertised = !needsAdvert;
+    const characteristic = {
+      properties: { writeWithoutResponse: true },
+      async writeValueWithoutResponse(part) {
+        if (busy) overlapped = true;
+        if (part.length > maxWrite) throw new Error('GATT operation failed');
+        busy = true; await new Promise((r) => setTimeout(r, 1)); busy = false;
+        writes.push(part.length);
+      },
+    };
+    const device = {
+      id: 'dev1', name: 'RPP02N',
+      listeners: {},
+      addEventListener(type, cb) { this.listeners[type] = cb; },
+      async watchAdvertisements() { advertised = true; setTimeout(() => this.listeners.advertisementreceived?.(), 1); },
+      gatt: {
+        connected: false,
+        async connect() {
+          if (!advertised) throw new Error('NetworkError: device no longer in range');
+          this.connected = true;
+          return { getPrimaryService: async () => ({ getCharacteristics: async () => [characteristic] }), disconnect() {} };
+        },
+      },
+    };
+    const picker = vi.fn(async () => device);
+    vi.stubGlobal('navigator', { userAgent: 'Android', bluetooth: { requestDevice: picker, getDevices: async () => [device] } });
+    return { writes, picker, device, overlapped: () => overlapped };
+  }
+  beforeEach(() => {
+    const store = {};
+    vi.stubGlobal('localStorage', { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } });
+    vi.resetModules();
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('reconnects to the remembered printer without the picker, after it advertises', async () => {
+    const p = fakePrinter({ needsAdvert: true });
+    localStorage.setItem('printer', JSON.stringify({ lastDeviceId: 'dev1', lastDeviceName: 'RPP02N' }));
+    const { printLines, loadPrinterSettings } = await import('../src/lib/printer.ts');
+    expect(await printLines(lines, loadPrinterSettings(), true)).toBe(true);
+    expect(p.picker).not.toHaveBeenCalled();
+    expect(p.writes.length).toBeGreaterThan(1);
+  });
+
+  it('a tap with an unreachable printer opens the picker in time (user gesture still valid)', async () => {
+    const p = fakePrinter();
+    p.device.gatt.connect = () => new Promise(() => {}); // hangs, like an out-of-range printer
+    p.device.watchAdvertisements = async () => {};
+    const picked = { ...p.device, gatt: { connected: false, connect: async () => ({ getPrimaryService: async () => ({ getCharacteristics: async () => [{ properties: { write: true }, writeValueWithResponse: async () => {} }] }) }) } };
+    p.picker.mockImplementation(async () => picked);
+    const { printLines, loadPrinterSettings } = await import('../src/lib/printer.ts');
+    const start = Date.now();
+    expect(await printLines(lines, loadPrinterSettings())).toBe(true);
+    expect(p.picker).toHaveBeenCalledTimes(1);
+    expect(Date.now() - start).toBeLessThan(4000);
+  });
+
+  it('falls back to 20-byte writes and never overlaps two prints', async () => {
+    const p = fakePrinter({ maxWrite: 20 });
+    const { printLines, loadPrinterSettings } = await import('../src/lib/printer.ts');
+    await Promise.all([printLines(lines, loadPrinterSettings()), printLines(lines, loadPrinterSettings())]);
+    expect(p.picker).not.toHaveBeenCalled(); // the one allowed printer is reused
+    expect(Math.max(...p.writes)).toBe(20);
+    expect(p.overlapped()).toBe(false);
+  });
+
+  it('silent print without a remembered printer gives up instead of opening the picker', async () => {
+    const p = fakePrinter();
+    navigator.bluetooth.getDevices = async () => [];
+    const { printLines, loadPrinterSettings } = await import('../src/lib/printer.ts');
+    expect(await printLines(lines, loadPrinterSettings(), true)).toBe(false);
+    expect(p.picker).not.toHaveBeenCalled();
+  });
+});

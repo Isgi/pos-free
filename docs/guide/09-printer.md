@@ -6,7 +6,7 @@ The app prints to **Bluetooth Low Energy (BLE)** thermal printers that understan
 | Phone | What happens when you tap **Print receipt** |
 |---|---|
 | Android, Telegram supports Bluetooth | Prints directly |
-| Android, Telegram doesn't support Bluetooth (common) | Opens a print page in **Chrome**; tap *Connect printer & print* |
+| Android, Telegram doesn't support Bluetooth (common) | Opens a print page in **Chrome**. First time: tap *Connect printer & print* and pick the printer. After that it prints by itself (needs the Chrome flag below) |
 | iPhone / iPad | Apple doesn't allow this. The receipt is **sent to your Telegram chat** instead |
 
 You can always tap **Send receipt to chat** and forward it to the customer.

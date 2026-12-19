@@ -102,7 +102,9 @@ async function waitForAdvert(device: BluetoothDevice, ms = 6000) {
 }
 
 // Reconnect to a printer the user already allowed: no picker. Returns false if that is not possible.
-async function reconnect(settings: PrinterSettings) {
+// advertMs: how long to wait for the printer to show up. A tap keeps its "user gesture" for
+// only about 5 s, and the picker needs it, so the tap path waits less (see printLines).
+async function reconnect(settings: PrinterSettings, advertMs: number) {
   reconnectProblem = ''
   try {
     let device = connected?.device
@@ -118,7 +120,7 @@ async function reconnect(settings: PrinterSettings) {
     try {
       await open(device, settings)
     } catch {
-      await waitForAdvert(device)
+      await waitForAdvert(device, advertMs)
       await open(device, settings)
     }
     return true
@@ -142,19 +144,46 @@ export function connectedPrinterName() {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-// silent = no picker (used without a tap): returns false if the remembered printer can't be reached.
-export async function printLines(lines: ReceiptLine[], settings: PrinterSettings, silent = false) {
-  if (!connected?.device.gatt?.connected && !(await reconnect(settings))) {
-    if (silent) return false
-    await connectPrinter(settings)
-  }
-  const c = connected!.characteristic
-  for (const part of chunk(encodeReceipt(lines))) {
-    if (c.properties.writeWithoutResponse) await c.writeValueWithoutResponse(part)
-    else await c.writeValueWithResponse(part)
+// Resolves false if `p` takes longer than `ms` (p keeps running).
+const within = (p: Promise<boolean>, ms: number) => Promise.race([p, pause(ms).then(() => false)])
+
+// GATT operations must not overlap (Chrome docs: parallel writes can fail), so prints queue up.
+let queue: Promise<unknown> = Promise.resolve()
+
+// Chrome may not raise the BLE packet size above the default 20 bytes for every phone/printer;
+// if a 100-byte write is refused, the rest is sent in 20-byte pieces.
+async function send(c: BluetoothRemoteGATTCharacteristic, bytes: Uint8Array) {
+  const write = (part: Uint8Array<ArrayBuffer>) => (c.properties.writeWithoutResponse ? c.writeValueWithoutResponse(part) : c.writeValueWithResponse(part))
+  let size = 100
+  for (let i = 0; i < bytes.length;) {
+    const part = chunk(bytes.subarray(i, i + size), size)[0]
+    try {
+      await write(part)
+    } catch (e) {
+      if (size === 20 || i > 0) throw e
+      size = 20
+      continue
+    }
+    i += size
     await pause(20) // let slow printers keep up
   }
-  return true
+}
+
+// silent = no picker (used without a tap): returns false if the remembered printer can't be reached.
+export function printLines(lines: ReceiptLine[], settings: PrinterSettings, silent = false): Promise<boolean> {
+  const job = queue.then(async () => {
+    if (!connected?.device.gatt?.connected) {
+      const ok = silent ? await reconnect(settings, 6000) : await within(reconnect(settings, 2000), 3000)
+      if (!ok) {
+        if (silent) return false
+        await connectPrinter(settings)
+      }
+    }
+    await send(connected!.characteristic, encodeReceipt(lines))
+    return true
+  })
+  queue = job.catch(() => {})
+  return job
 }
 
 // The /print page receives the lines in the URL hash (never sent to any server).
